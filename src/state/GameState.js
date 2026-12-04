@@ -1,7 +1,8 @@
 import { storage } from '../core/storage.js';
 
 const SAVE_KEY = 'session';
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
+const ERAS = ['2006', '2026', '2046'];
 
 function newSessionId() {
   if (crypto?.randomUUID) return crypto.randomUUID();
@@ -26,7 +27,10 @@ function freshState() {
     objective: 'enter',
     completed: false,
     inventory: [], // collected item ids (data/items.js)
-    mission: {}, // room id -> persistent stage flags (see challenges/Room2006Mission.js)
+    mission: {}, // room id -> persistent stage flags (see challenges/*Mission.js)
+    era: '2006', // active visual era (UI theme) — advances with recovered memories
+    memories: {}, // memory cinematic id -> { seen, at }
+    map: null, // Lost Memory Map progress (see challenges/MapMission.js)
   };
 }
 
@@ -39,7 +43,32 @@ function freshState() {
 function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   if (s.version === SAVE_VERSION) return s;
-  if (s.version === 3) {
+  if (s.version === 4) {
+    // v4 → v5: Room II/III became real rooms; the 2006 internal door was removed;
+    // keys got per-door ids. Progress is preserved.
+    const doors = { ...(s.doors || {}) };
+    delete doors['archive-2007'];
+    const rename = { 'key-room2': 'key_2026_entry' };
+    const room = { 'vestibule-left': 'room-2026', 'vestibule-right': 'room-2046' }[s.room] || s.room || 'hall';
+    const objectiveMap = { 'enter-next': 'unlock-door', 'room2-reached': 'unlock-door' };
+    return {
+      ...freshState(), ...s,
+      version: SAVE_VERSION,
+      doors,
+      room,
+      objective: objectiveMap[s.objective] || s.objective || 'enter',
+      inventory: (s.inventory || []).map((i) => rename[i] || i),
+      era: '2006',
+      memories: {},
+      map: null,
+    };
+  }
+  if (s.version === 3) return migrate(migrateV3(s));
+  return null;
+}
+
+function migrateV3(s) {
+  {
     const base = freshState();
     const doors = { ...(s.doors || {}) };
     delete doors.left; // was opened by the demo challenge
@@ -56,9 +85,9 @@ function migrate(s) {
       objective: s.entered ? 'explore' : 'enter',
       clues: (s.clues || []).filter((c) => !/^demo-|^example-|^pc:source-comment$/.test(c)),
       inspected: s.inspected || [],
+      version: 4,
     };
   }
-  return null;
 }
 
 /**
@@ -211,6 +240,31 @@ export class GameState {
     m[key] = value;
     this._changed('mission', { room, key, value });
     return true;
+  }
+
+  // ---- era / memories / map -------------------------------------------
+  /** Advance (never rewind) the visual era. */
+  setEra(era) {
+    if (!ERAS.includes(era) || ERAS.indexOf(era) <= ERAS.indexOf(this.state.era || '2006')) return false;
+    this.state.era = era;
+    this._changed('era', { era });
+    return true;
+  }
+
+  memorySeen(id) { return !!this.state.memories?.[id]?.seen; }
+
+  markMemory(id) {
+    if (this.memorySeen(id)) return false;
+    this.state.memories = { ...(this.state.memories || {}), [id]: { seen: true, at: Date.now() } };
+    this._changed('memory', { id });
+    return true;
+  }
+
+  mapState() { return this.state.map || (this.state.map = { cells: [], checkpoints: [], completed: false, node: null }); }
+
+  patchMap(patch) {
+    Object.assign(this.mapState(), patch);
+    this._changed('map', {});
   }
 
   // ---- player ------------------------------------------------------------

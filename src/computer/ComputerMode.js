@@ -22,7 +22,7 @@ export class ComputerMode {
     root.append(this.el);
     this._onResize = () => this.active && this.layout();
     window.addEventListener('resize', this._onResize);
-    bus.on('pc:phase', ({ phase }) => this.powerBtn.querySelector('.lbl').textContent = phase === 'off' ? t('pc.power') : t('pc.powerOff'));
+    bus.on('pc:phase', ({ phase, id }) => { if (id && id !== this.os.id) return; this.powerBtn.querySelector('.lbl').textContent = phase === 'off' ? t('pc.power') : t('pc.powerOff'); });
   }
 
   get compact() {

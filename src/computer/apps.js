@@ -266,14 +266,16 @@ function source(os, { url, source: src }) {
 
 // ------------------------------------------------------------------ terminal
 function terminal(os) {
-  let cwd = 'C:/Documents/archiviste';
+  const unix = os.data.shell === 'unix';
+  let cwd = unix ? 'C:/Documents' : 'C:/Documents/archiviste';
   const out = el('div', { class: 'term-out', role: 'log', 'aria-live': 'polite' });
   const input = el('input', { class: 'term-in', 'aria-label': t('os.terminal'), autocomplete: 'off', spellcheck: 'false' });
   const promptEl = el('span', { class: 'term-prompt' });
   const hist = []; let hi = 0;
   const print = (s, cls) => { out.append(el('div', { class: cls || '' }, s)); out.scrollTop = out.scrollHeight; };
-  const winPath = () => cwd.replace(/\//g, '\\').replace(/\\$/, '') || 'C:';
-  const updPrompt = () => { promptEl.textContent = winPath() + '>'; };
+  const winPath = () => (unix ? '~/' + cwd.replace(/^C:\/?/, '').replace(/\/$/, '') : cwd.replace(/\//g, '\\').replace(/\\$/, '') || 'C:');
+  const promptStr = () => (unix ? `${os.data.user}@horizon26:${winPath()}$ ` : winPath() + '>');
+  const updPrompt = () => { promptEl.textContent = promptStr(); };
   const cmds = {
     help: () => print(t('os.term.help')),
     aide: () => cmds.help(),
@@ -318,17 +320,17 @@ function terminal(os) {
     if (e.key === 'ArrowDown') { e.preventDefault(); input.value = hist[hi = Math.min(hist.length, hi + 1)] || ''; return; }
     if (e.key !== 'Enter') return;
     const line = input.value.slice(0, 200); input.value = '';
-    print(`${winPath()}>${line}`, 'term-echo');
+    print(`${promptStr()}${line}`, 'term-echo');
     if (!line.trim()) return;
     hist.push(line); hi = hist.length;
     const [c, ...args] = line.trim().split(/\s+/);
     const fn = cmds[c.toLowerCase()];
-    if (fn) fn(args, { print, cwd }); else print(t('os.term.unknown', { cmd: c }));
+    if (fn) fn(args, { print, cwd }); else print(unix ? `${c}: ${t('os.term.notFound26')}` : t('os.term.unknown', { cmd: c }));
   });
-  print(`${os.data.osName} [version 5.1.2600]\n(C) Horizon Systems 1985-2006 (fictif).\n`);
+  print(unix ? `${os.data.osName} — terminal (simulation : aucune commande n’est exécutée sur votre machine)\n${t('os.term.hint26')}\n` : `${os.data.osName} [version 5.1.2600]\n(C) Horizon Systems 1985-2006 (fictif).\n`);
   updPrompt();
   const body = el('div', { class: 'term', onclick: () => input.focus() }, out, el('div', { class: 'term-line' }, promptEl, input));
-  const win = { title: t('os.terminal'), icon: 'terminal', el: body, w: 560, h: 340, focus: () => input.focus() };
+  const win = { title: unix ? 'Terminal' : t('os.terminal'), icon: 'terminal', el: body, w: 560, h: 340, focus: () => input.focus() };
   return win;
 }
 

@@ -7,6 +7,7 @@ import '@fontsource/caveat/500.css';
 import '@fontsource/vt323/400.css';
 import './styles/main.css';
 import './styles/os.css';
+import './styles/eras.css';
 import { Game } from './core/Game.js';
 
 /**

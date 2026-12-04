@@ -167,4 +167,6 @@ const en = {
   'os.copyAll': 'Copy all', 'os.copied': 'Copied.', 'os.copyFail': 'Copy failed: select the text instead.',
 };
 
-export const strings = { fr, en };
+import { phase2 } from './strings.phase2.js';
+
+export const strings = { fr: { ...fr, ...phase2.fr }, en: { ...en, ...phase2.en } };

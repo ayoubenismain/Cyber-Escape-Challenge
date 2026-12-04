@@ -40,7 +40,7 @@ export class DoorController {
     root.rotation.y = cfg.rotationY || 0;
     parent.add(root);
 
-    const { group, leaves } = createDoorway(this.mats, { width: cfg.width, height: cfg.height, double: !!cfg.double });
+    const { group, leaves } = createDoorway(this.mats, { width: cfg.width, height: cfg.height, double: !!cfg.double, ...(cfg.style ? { style: cfg.style } : {}) });
     group.position.z = -0.15; // centred in the wall thickness
     root.add(group);
 
@@ -120,8 +120,8 @@ export class DoorController {
       const pad = d.lock.padlock;
       const holder = new THREE.Group();
       holder.position.copy(pad.position).add(new THREE.Vector3(0, -0.02, 0.16));
-      const key = antiqueKey(this.mats, { tag: '' });
-      key.remove(key.userData.proxy);
+      const key = this.keyHandler?.keyModel?.(d.cfg) || antiqueKey(this.mats, { tag: '' });
+      if (key.userData.proxy) key.remove(key.userData.proxy);
       key.rotation.y = Math.PI / 2; key.position.x = 0; key.scale.setScalar(0.8);
       holder.add(key); pad.parent.add(holder);
       this.audio.play('keyTurn');

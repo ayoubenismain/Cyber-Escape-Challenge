@@ -32,7 +32,7 @@ export const Room2006Stage = Object.freeze({
 
 const ROOM = 'room-2006';
 const CHALLENGE = 'room2006-web';
-const KEY = 'key-room2';
+const KEY = 'key_2026_entry';
 const CABINET_OPEN_ANGLE = -1.75;
 
 export class Room2006Mission {
@@ -88,12 +88,11 @@ export class Room2006Mission {
       this.state.markMission(ROOM, 'rewardEligible', true); // informational: the backend decides
       this.bridge.emit('flag_validated', { challengeId: id, room: ROOM });
     });
-    b.on('challenge:effect', (fx) => { if (fx.type === 'unlockCabinet') this.unlockCabinet({ silent: !!fx.silent }); });
+    b.on('challenge:effect', (fx) => { if (fx.type === 'unlockCabinet' && fx.challenge === CHALLENGE) this.unlockCabinet({ silent: !!fx.silent }); });
     b.on('door:unlocked', ({ id }) => {
       if (id !== ITEMS[KEY].opens) return;
       if (this._mark('doorUnlocked')) {
         this.bridge.emit('room_completed', { room: ROOM, challengeId: CHALLENGE });
-        this.game.narrate('door-unlocked', { once: true });
       }
     });
     b.on('state:changed', ({ kind, room }) => { if (kind === 'room') this.onRoom(room); });
@@ -207,6 +206,8 @@ export class Room2006Mission {
     this.state.markMission(ROOM, 'keyUsed', true);
   }
 
+  /** The key is kept as a souvenir (not consumed); used keys are shown as such in the journal. */
+
   // ---------------------------------------------------------------- objectives
   onRoom(room) {
     if (room === ROOM) {
@@ -215,7 +216,6 @@ export class Room2006Mission {
       // give the player time to notice the note on their own first
       if (!this.m.noteRead) this._noteTimer = setTimeout(() => { this.state.markMission(ROOM, 'notePointed', true); this.updateObjective(); }, 20000);
     }
-    if (room === 'vestibule-left' && this.m.doorUnlocked && this._mark('room2Reached')) this.game.narrate('room2-reached', { once: true });
     this.updateObjective(room);
   }
 
@@ -224,9 +224,8 @@ export class Room2006Mission {
 
   objectiveFor(room = this.state.get('room')) {
     const m = this.m;
-    if (m.room2Reached) return 'room2-reached';
-    if (m.doorUnlocked) return 'enter-next';
-    if (m.keyCollected) return room === 'central' || room?.startsWith('vestibule') ? 'unlock-door' : 'return-hall';
+    if (m.doorUnlocked) return null; // Room II takes over (Room2026Mission)
+    if (m.keyCollected) return room === 'central' ? 'unlock-door' : 'return-hall';
     if (m.cabinetOpened) return 'take-key';
     if (m.flagValidated) return 'open-cabinet';
     if (m.sourceInspected) return 'find-terminal';
@@ -247,8 +246,8 @@ export class Room2006Mission {
   hint() {
     const H = this.challenges.get(CHALLENGE)?.hints || {};
     const m = this.m;
-    const key = m.doorUnlocked ? 'enter' : m.keyCollected ? 'door' : m.cabinetOpened ? 'key' : m.flagValidated ? 'cabinet'
+    const key = m.doorUnlocked ? null : m.keyCollected ? 'door' : m.cabinetOpened ? 'key' : m.flagValidated ? 'cabinet'
       : m.sourceInspected ? 'terminal' : m.archivesVisited ? 'source' : m.fileClue ? 'web' : m.noteRead ? 'files' : 'note';
-    return H[key] ? tr(H[key]) : null;
+    return key && H[key] ? tr(H[key]) : null;
   }
 }

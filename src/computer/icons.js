@@ -23,6 +23,11 @@ export const OS_ICONS = {
   warn: S('<path d="M16 4l13 23H3z" fill="#f4d35e" stroke="#8a6a10"/><path d="M16 12v8M16 23v1.5" stroke="#333" stroke-width="2.5"/>'),
   power: S('<circle cx="16" cy="16" r="12" fill="#c6412a" stroke="#7a2010"/><path d="M16 8v8M11 11a7 7 0 1010 0" stroke="#fff" stroke-width="2" fill="none"/>'),
   logout: S('<circle cx="16" cy="16" r="12" fill="#e2a83a" stroke="#8a5a10"/><path d="M13 10v12M16 16h8M21 13l3 3-3 3" stroke="#fff" stroke-width="2" fill="none"/>'),
+  // ---- Horizon 26 (flat, modern)
+  ai: S('<rect x="3" y="3" width="26" height="26" rx="8" fill="#16323a"/><circle cx="16" cy="16" r="7" fill="none" stroke="#8fd8e6" stroke-width="2"/><circle cx="16" cy="16" r="2.4" fill="#8fd8e6"/><path d="M16 5v4M16 23v4M5 16h4M23 16h4" stroke="#8fd8e6" stroke-width="1.6" stroke-linecap="round"/>'),
+  decoder: S('<rect x="3" y="3" width="26" height="26" rx="8" fill="#2a2440"/><path d="M9 12h6M9 16h10M9 20h7" stroke="#d6c9ff" stroke-width="2" stroke-linecap="round"/><path d="M20 10l4 3-4 3" stroke="#a8e6cf" stroke-width="2" fill="none" stroke-linecap="round"/>'),
+  archive: S('<rect x="3" y="3" width="26" height="26" rx="8" fill="#3a2f22"/><rect x="8" y="9" width="16" height="5" rx="1.5" fill="#e3c48a"/><rect x="8" y="16" width="16" height="8" rx="1.5" fill="#c9a56a"/><path d="M14 19h4" stroke="#3a2f22" stroke-width="1.6" stroke-linecap="round"/>'),
+  network: S('<rect x="3" y="3" width="26" height="26" rx="8" fill="#1d2a36"/><path d="M8 14a11 11 0 0116 0M11 17.5a6.5 6.5 0 0110 0" stroke="#8fd8e6" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="16" cy="21" r="2" fill="#8fd8e6"/>'),
 };
 
 export const osIcon = (name) => `<span class="os-ico">${OS_ICONS[name] || OS_ICONS.text}</span>`;

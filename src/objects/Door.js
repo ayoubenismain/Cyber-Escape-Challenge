@@ -15,9 +15,10 @@ export function createDoorLeaf(mats, { width = 1.3, height = 2.5, thickness = 0.
   body.position.x = dir * width / 2;
   pivot.add(body);
 
+  const leafMat = style === 'metal' ? (mats.doorMetal || (mats.doorMetal = new THREE.MeshStandardMaterial({ color: 0x2b2e31, metalness: 0.55, roughness: 0.5 }))) : mats.doorWood;
   const slab = new THREE.BoxGeometry(width, height, thickness);
   worldUV(slab, 1.4, new THREE.Vector3(0.3, 0, 0));
-  const slabMesh = new THREE.Mesh(slab, mats.doorWood);
+  const slabMesh = new THREE.Mesh(slab, leafMat);
   slabMesh.position.y = height / 2;
   body.add(slabMesh);
 
@@ -31,13 +32,13 @@ export function createDoorLeaf(mats, { width = 1.3, height = 2.5, thickness = 0.
   rail(width, st * 1.6, 0, st * 0.8);
   rail(width, st, 0, height * 0.42);
   rail(width, st * 0.8, 0, height * 0.74);
-  rail(st * 0.8, height, 0, height / 2); // centre muntin → 2 × 3 panels
+  if (style !== 'metal') rail(st * 0.8, height, 0, height / 2); // centre muntin → 2 × 3 panels
   for (const side of [1, -1]) {
     for (const [w, h, x, y] of frameParts) {
       const g = new THREE.BoxGeometry(w, h, 0.018);
       worldUV(g, 1.4, new THREE.Vector3(x, y, 0));
-      const m = new THREE.Mesh(g, mats.doorWood);
-      m.position.set(x, y, side * (thickness / 2 + 0.009));
+      const m = new THREE.Mesh(g, leafMat);
+      m.position.set(x, y, side * (thickness / 2 + (style === 'metal' ? 0.003 : 0.009)));
       body.add(m);
     }
   }

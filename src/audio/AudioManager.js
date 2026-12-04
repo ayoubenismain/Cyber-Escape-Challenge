@@ -289,6 +289,22 @@ export class AudioManager {
     this._tone(out, t + 0.1, 330, 0.25, { gain: 0.06, type: 'triangle' });
   }
 
+  /** Memory recovery: a slow, warm swell with a shimmer (environment bus). */
+  _memory(t, { future = false } = {}) {
+    const out = this._out('environment', 0.85);
+    const root = future ? 220 : 196;
+    for (const [m, g] of [[1, 0.05], [1.5, 0.035], [2, 0.03], [2.52, 0.018]]) this._tone(out, t, root * m, 7.5, { gain: g, type: 'sine', attack: 2.4 });
+    for (let i = 0; i < 7; i++) this._tone(out, t + 1.2 + i * 0.42, root * 4 * [1, 1.25, 1.5, 2, 1.5, 1.25, 1][i], 1.6, { gain: 0.012, type: 'triangle', attack: 0.05 });
+    this._noise(out, t, 6, { type: 'bandpass', freq: 1800, q: 0.6, gain: 0.02, attack: 2.5 });
+  }
+
+  /** Cable / RJ45 click into a port. */
+  _plug(t) {
+    const out = this._out('interaction', 0.1);
+    this._click(out, t, 0.35, 2600); this._click(out, t + 0.05, 0.25, 4200);
+    this._tone(out, t + 0.02, 880, 0.05, { gain: 0.03, type: 'square' });
+  }
+
   _flashlight(t) {
     const out = this._out('interaction', 0);
     this._click(out, t, 0.25, 2000);

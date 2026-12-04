@@ -36,15 +36,15 @@ export const DOCUMENTS = {
     paragraphs: {
       fr: [
         'SALLE I — 2006 · Les débuts du web participatif',
-        'SALLE II — 2027 – 2045 · Mémoires imaginées (fiction)',
+        'SALLE II — 2026 · L’ère de l’intelligence artificielle',
         'SALLE III — 2046 · Imaginer demain',
-        'Les mémoires de 2006 à 2026 sont réelles. Celles de 2027 à 2045 sont des souvenirs inventés, présentés comme tels.',
+        'Les mémoires de 2006 à 2026 sont réelles et sourcées. Celles de 2046 sont un scénario imaginé, présenté comme tel.',
       ],
       en: [
         'ROOM I — 2006 · The early participatory web',
-        'ROOM II — 2027 – 2045 · Imagined memories (fiction)',
+        'ROOM II — 2026 · The age of artificial intelligence',
         'ROOM III — 2046 · Imagining tomorrow',
-        'Memories from 2006 to 2026 are real. Those from 2027 to 2045 are invented memories, presented as such.',
+        'Memories from 2006 to 2026 are real and sourced. Those of 2046 are an imagined scenario, presented as such.',
       ],
     },
     clue: null,
@@ -180,5 +180,76 @@ export const DOCUMENTS = {
       ],
     },
     clue: 'hint-view-source',
+  },
+
+  // ------------------------------------------------------------ Room II — 2026
+  'network-note': {
+    style: 'typed',
+    title: { fr: 'Note — réseau interne', en: 'Note — internal network' },
+    paragraphs: {
+      fr: ['« Le système d’intelligence artificielle est toujours opérationnel. Cependant, quelqu’un a déconnecté le poste du réseau interne. Rétablissez la connexion avant de poursuivre votre recherche. »'],
+      en: ['“The artificial intelligence system is still running. However, someone disconnected the workstation from the internal network. Restore the connection before continuing your research.”'],
+    },
+    signature: { fr: '— Équipe du laboratoire', en: '— Lab team' },
+    clue: 'room2026-network-note',
+  },
+  'diag-note': {
+    style: 'typed',
+    title: { fr: 'Note technique — diagnostic', en: 'Technical note — diagnostics' },
+    paragraphs: {
+      fr: ['« Les cartes de mémoire ne sont pas accessibles depuis le menu principal. L’ancien ingénieur a laissé un programme de diagnostic sur ce poste. Comprenez son fonctionnement avant de transmettre la commande à l’intelligence artificielle. »'],
+      en: ['“The memory maps cannot be reached from the main menu. The former engineer left a diagnostic program on this workstation. Understand how it works before passing the command to the artificial intelligence.”'],
+    },
+    clue: 'room2026-diag-note',
+  },
+  'map-sketch': {
+    style: 'handwritten',
+    title: { fr: 'Croquis au crayon', en: 'Pencil sketch' },
+    paragraphs: {
+      fr: ['Un plan griffonné de couloirs, à moitié effacé. Une flèche part de la porte ouest.', '« La carte complète est sur le serveur. Commande protégée — voir Diagnostics. »'],
+      en: ['A scribbled, half-erased plan of corridors. An arrow starts at the west door.', '“The full map is on the server. Protected command — see Diagnostics.”'],
+    },
+    clue: null,
+  },
+  'exhibit-devices': {
+    style: 'print',
+    title: { fr: 'Vitrine — du smartphone aux puces d’IA', en: 'Showcase — from smartphones to AI chips' },
+    paragraphs: {
+      fr: [
+        '2007 : le premier iPhone popularise le smartphone tactile.',
+        '2012 : le réseau AlexNet, entraîné sur des processeurs graphiques (GPU), relance l’apprentissage profond.',
+        '2020 – 2026 : des puces spécialisées accélèrent l’entraînement et l’usage des grands modèles d’IA.',
+      ],
+      en: [
+        '2007: the first iPhone popularises the touchscreen smartphone.',
+        '2012: the AlexNet network, trained on graphics processors (GPUs), relaunches deep learning.',
+        '2020 – 2026: specialised chips accelerate the training and use of large AI models.',
+      ],
+    },
+    clue: null,
+  },
+  'exhibit-transformer': {
+    style: 'print',
+    title: { fr: '2017 — L’architecture « Transformer »', en: '2017 — The “Transformer” architecture' },
+    paragraphs: {
+      fr: ['L’article « Attention Is All You Need » (Vaswani et al., Google, 2017) introduit l’architecture Transformer.', 'Elle est à la base de la plupart des grands modèles de langage actuels.'],
+      en: ['The paper “Attention Is All You Need” (Vaswani et al., Google, 2017) introduced the Transformer architecture.', 'It underpins most of today’s large language models.'],
+    },
+    clue: null,
+  },
+  'exhibit-assistants': {
+    style: 'print',
+    title: { fr: '2022 – 2023 — Les assistants conversationnels', en: '2022 – 2023 — Conversational assistants' },
+    paragraphs: {
+      fr: [
+        'ChatGPT (OpenAI, novembre 2022), Claude (Anthropic, mars 2023) et Gemini (Google, décembre 2023) font entrer l’IA générative dans le quotidien.',
+        'Ces noms sont cités à titre historique ; ces entreprises ne sont pas partenaires du musée.',
+      ],
+      en: [
+        'ChatGPT (OpenAI, November 2022), Claude (Anthropic, March 2023) and Gemini (Google, December 2023) brought generative AI into everyday life.',
+        'These names are cited for historical purposes; these companies are not partners of the museum.',
+      ],
+    },
+    clue: null,
   },
 };

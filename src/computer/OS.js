@@ -129,7 +129,7 @@ export class VirtualOS {
   // ---------------------------------------------------------------- boot
   setPhase(p) {
     this.phase = p; this.root.dataset.phase = p; this.version++;
-    this.bus.emit('pc:phase', { phase: p });
+    this.bus.emit('pc:phase', { phase: p, id: this.id });
   }
 
   powerOn() {
@@ -184,7 +184,7 @@ export class VirtualOS {
     setTimeout(() => {
       this.setPhase('desktop');
       this._tick();
-      this.bus.emit('pc:desktop');
+      this.bus.emit('pc:desktop', { id: this.id });
     }, this.settings.get('instantBoot') ? 300 : 1300);
   }
 
@@ -217,7 +217,7 @@ export class VirtualOS {
     const app = APPS[name];
     if (!app) return null;
     const spec = app(this, args);
-    this.bus.emit('pc:app', { app: name });
+    this.bus.emit('pc:app', { app: name, id: this.id });
     return this._createWindow(spec);
   }
 

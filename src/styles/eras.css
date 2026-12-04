@@ -1,0 +1,110 @@
+/* ==========================================================================
+   Era-based UI themes. `.ce-root[data-era]` is set from GameState.era
+   (2006 → 2026 → 2046, never backwards). 2006 is the base museum look in
+   main.css; later eras override tokens and a few structural details.
+   ========================================================================== */
+.ce-root { --sans: 'Inter', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+
+/* ---------------------------------------------------------------- 2026: clean, modern lab */
+.ce-root[data-era='2026'] {
+  --ink: #dfe5ea; --ink-strong: #f4f7f9; --ink-dim: #a3adb7; --ink-faint: #6d7782;
+  --bronze: #6fb8c6; --bronze-hi: #9fdbe6; --bronze-lo: #2c4a52;
+  --panel: rgba(14, 17, 21, 0.88); --panel-2: rgba(22, 26, 31, 0.92);
+  --amber: #8fd8e6; --ok: #8fd6a8; --bad: #e08a7a; --focus: #9fdbe6;
+  --serif: var(--sans); --body: var(--sans);
+}
+.ce-root[data-era='2026'] .objective { border-left-width: 3px; border-radius: 0 8px 8px 0; background: linear-gradient(90deg, rgba(14,17,21,.78), rgba(14,17,21,0)); }
+.ce-root[data-era='2026'] .objective-text { font-weight: 500; font-size: 1em; }
+.ce-root[data-era='2026'] .hud-chip { border-radius: 10px; background: rgba(14,17,21,.6); backdrop-filter: blur(6px); }
+.ce-root[data-era='2026'] .toast { border-radius: 10px; border: 1px solid rgba(143,216,230,.18); border-left: 3px solid var(--bronze); backdrop-filter: blur(8px); }
+.ce-root[data-era='2026'] .prompt { border-radius: 8px; font-size: .95em; }
+.ce-root[data-era='2026'] .prompt kbd { border-radius: 6px; border-color: rgba(143,216,230,.5); background: #0e1418; }
+.ce-root[data-era='2026'] .panel-box { border-radius: 14px; border-color: rgba(143,216,230,.18); background: var(--panel); box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+.ce-root[data-era='2026'] .menu-btn { border-radius: 10px; background: #12171c; font-size: 1.1em; }
+.ce-root[data-era='2026'] .crosshair.active { border-color: rgba(159,219,230,.9); }
+.ce-root[data-era='2026'] .subtitles .speaker { letter-spacing: .14em; }
+
+/* ---------------------------------------------------------------- 2046: luminous, minimal glass */
+.ce-root[data-era='2046'] {
+  --ink: #eef1f4; --ink-strong: #ffffff; --ink-dim: #b4bdc8; --ink-faint: #7d8794;
+  --bronze: #c9d8ff; --bronze-hi: #eef3ff; --bronze-lo: #3b4560;
+  --panel: rgba(18, 20, 28, 0.7); --panel-2: rgba(26, 29, 40, 0.75);
+  --amber: #d6c9ff; --ok: #a8e6cf; --bad: #f0a59a; --focus: #e3ddff;
+  --serif: var(--sans); --body: var(--sans);
+}
+.ce-root[data-era='2046'] .objective { border-left: 0; border-radius: 16px; padding: 10px 16px; background: rgba(18,20,28,.42); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(214,201,255,.18); }
+.ce-root[data-era='2046'] .objective-label { letter-spacing: .3em; }
+.ce-root[data-era='2046'] .hud-chip { border-radius: 999px; background: rgba(18,20,28,.38); border-color: rgba(214,201,255,.25); backdrop-filter: blur(12px); }
+.ce-root[data-era='2046'] .toast { border-radius: 18px; border: 0; box-shadow: inset 0 0 0 1px rgba(214,201,255,.22), 0 10px 40px rgba(0,0,0,.4); backdrop-filter: blur(16px); }
+.ce-root[data-era='2046'] .prompt { border-radius: 999px; background: rgba(18,20,28,.5); backdrop-filter: blur(10px); padding: .35em 1em .35em .45em; }
+.ce-root[data-era='2046'] .prompt kbd { border-radius: 999px; border-color: rgba(214,201,255,.5); background: rgba(255,255,255,.06); }
+.ce-root[data-era='2046'] .panel-box { border-radius: 22px; border: 0; background: var(--panel); backdrop-filter: blur(22px); box-shadow: inset 0 0 0 1px rgba(214,201,255,.2), 0 30px 90px rgba(0,0,0,.55); }
+.ce-root[data-era='2046'] .crosshair { background: rgba(230,225,255,.85); }
+.ce-root[data-era='2046'] .crosshair.active { border-color: rgba(214,201,255,.95); box-shadow: 0 0 12px rgba(214,201,255,.5); }
+.ce-root[data-era='2046']::after { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(10,8,30,.4) 100%); }
+
+/* ==========================================================================
+   Memory recovery cinematic
+   ========================================================================== */
+.memory-cine {
+  --mc-k: 0; position: absolute; inset: 0; z-index: 40; display: grid; overflow: hidden;
+  grid-template-rows: 1fr auto auto auto; justify-items: center; align-items: end;
+  background: radial-gradient(ellipse at center, rgba(8,7,5,.55), rgba(4,3,2,.94) 75%);
+  color: #f1e8d2; font-family: var(--serif); opacity: 0; transition: opacity 1.1s ease;
+}
+.memory-cine.in { opacity: 1; }
+.memory-cine.out { opacity: 0; transition-duration: 1s; }
+.mc-stage { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.mc-plate {
+  position: absolute; width: min(76vw, 118vh); aspect-ratio: 16 / 10; object-fit: cover;
+  border-radius: 4px; box-shadow: 0 30px 90px rgba(0,0,0,.75), 0 0 0 1px rgba(240,220,180,.08);
+  opacity: 0; transform: scale(1.06);
+  filter: blur(14px) sepia(1) contrast(.85) brightness(.7);
+  transition: opacity 1.8s ease, transform 9s linear, filter 2.6s ease;
+}
+.mc-plate.show {
+  opacity: .92; transform: scale(1);
+  filter: blur(0) sepia(calc(0.75 - var(--mc-k) * 0.75)) contrast(calc(0.9 + var(--mc-k) * 0.12)) brightness(calc(0.82 + var(--mc-k) * 0.15));
+}
+.memory-cine.future .mc-plate.show { filter: blur(0) saturate(.85) brightness(.95); }
+.mc-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%); }
+.mc-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,240,210,.55), transparent 60%); opacity: 0; animation: mcflash 2.2s ease-out .1s; }
+@keyframes mcflash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.mc-meta { position: absolute; left: max(4vw, 18px); top: max(5vh, 18px); display: grid; gap: 4px; text-shadow: 0 2px 10px #000; max-width: min(46ch, 60vw); transition: opacity .8s; }
+.memory-cine.no-meta .mc-meta { opacity: 0; }
+.mc-year { font: 500 2.1em/1 var(--serif); letter-spacing: .06em; color: #f3e4c0; }
+.mc-caption { font: 400 .95em/1.35 var(--body); color: #e2d6bb; }
+.mc-source { font: 400 .72em/1.3 var(--body); color: #a89c83; font-style: italic; }
+.mc-label { position: absolute; right: max(4vw, 18px); top: max(5vh, 18px); padding: .35em .9em; border-radius: 999px; font: 500 .78em var(--body); letter-spacing: .12em; text-transform: uppercase; color: #e7defc; background: rgba(30,26,50,.55); box-shadow: inset 0 0 0 1px rgba(214,201,255,.35); }
+.mc-title { position: absolute; left: 50%; top: max(4vh, 14px); transform: translateX(-50%); font: 500 .8em var(--body); letter-spacing: .3em; text-transform: uppercase; color: rgba(240,228,200,.6); white-space: nowrap; }
+.memory-cine .mc-label ~ .mc-title { display: none; }
+.mc-sub {
+  position: relative; grid-row: 2; margin: 0 0 14px; width: min(820px, 92vw); text-align: center;
+  font: 400 1.25em/1.5 var(--body); color: #fbf3e0; text-shadow: 0 1px 3px #000, 0 0 18px rgba(0,0,0,.95); min-height: 3em;
+}
+.mc-sub:not(:empty) { background: linear-gradient(90deg, transparent, rgba(0,0,0,.45) 15%, rgba(0,0,0,.45) 85%, transparent); padding: .3em 1em; }
+.mc-controls { position: relative; grid-row: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 0 12px calc(16px + var(--safe-b)); }
+.mc-btn {
+  min-height: 40px; padding: .35em 1em; border-radius: 999px; cursor: pointer;
+  background: rgba(10,9,8,.6); border: 1px solid rgba(240,220,180,.3); color: #efe4c9; font: 500 .9em var(--body);
+}
+.mc-btn:hover, .mc-btn:focus-visible { border-color: rgba(240,220,180,.7); }
+.mc-voice { border-color: #d8b77a; color: #f6e2b8; }
+.mc-vol { display: inline-flex; align-items: center; gap: 6px; font: .82em var(--body); color: #c9bda4; }
+.mc-vol input { width: 96px; }
+.mc-status { font: .8em var(--body); color: #d8c39a; flex-basis: 100%; text-align: center; }
+.mc-status:empty { display: none; }
+.mc-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.06); }
+.mc-progress span { display: block; height: 100%; width: 0; background: rgba(240,220,180,.55); transition: width .6s; }
+.memory-cine.paused .mc-plate.show { transition: none; }
+.memory-cine.future { background: radial-gradient(ellipse at center, rgba(16,16,28,.5), rgba(5,5,10,.94) 75%); }
+.memory-cine.future .mc-progress span { background: rgba(214,201,255,.6); }
+@media (max-width: 640px) {
+  .mc-plate { width: 94vw; }
+  .mc-sub { font-size: 1.05em; }
+  .mc-year { font-size: 1.5em; }
+  .mc-title { display: none; }
+  .mc-label { top: auto; bottom: 42%; right: 50%; transform: translateX(50%); }
+}
+html.text-large .mc-sub { font-size: 1.45em; }
+@media (prefers-reduced-motion: reduce) { .mc-plate { transition: opacity .6s ease; transform: none !important; } .mc-flash { display: none; } }

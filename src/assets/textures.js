@@ -422,6 +422,42 @@ const generators = {
     return pack(c, height, rough, S, S, 0.8);
   },
 
+  /** Polished concrete / cast floor (2026 + 2046 wings, built lazily). */
+  concrete(S, seed = 131) {
+    const { c, ctx } = makeCanvas(S);
+    const n = fbm(S, S, 3, 6, seed), fine = fbm(S, S, 64, 2, seed + 1), spots = fbm(S, S, 12, 3, seed + 2);
+    const img = ctx.createImageData(S, S); const d = img.data;
+    const height = new Float32Array(S * S), rough = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) {
+      const pit = spots[i] > 0.72 ? (spots[i] - 0.72) * 2 : 0;
+      const k = 0.82 + (n[i] - 0.5) * 0.35 + (fine[i] - 0.5) * 0.08 - pit * 0.4;
+      d[i * 4] = 118 * k; d[i * 4 + 1] = 120 * k; d[i * 4 + 2] = 122 * k; d[i * 4 + 3] = 255;
+      height[i] = fine[i] * 0.3 + n[i] * 0.2 - pit; rough[i] = 0.55 + (n[i] - 0.5) * 0.3 + pit;
+    }
+    ctx.putImageData(img, 0, 0);
+    return pack(c, height, rough, S, S, 0.6);
+  },
+
+  /** Large dark stone tiles with thin joints (2046 floor + map corridors). */
+  tiles(S, seed = 149) {
+    const { c, ctx } = makeCanvas(S);
+    const n = fbm(S, S, 4, 5, seed), fine = fbm(S, S, 96, 2, seed + 1);
+    const img = ctx.createImageData(S, S); const d = img.data;
+    const height = new Float32Array(S * S), rough = new Float32Array(S * S);
+    const cells = 2, cw = S / cells, joint = Math.max(1, S / 256);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = y * S + x;
+      const jx = (x % cw) < joint || (x % cw) > cw - joint, jy = (y % cw) < joint || (y % cw) > cw - joint;
+      const j = jx || jy;
+      const tone = 0.85 + (n[i] - 0.5) * 0.25 + (fine[i] - 0.5) * 0.05 + (((Math.floor(x / cw) + Math.floor(y / cw) * 3) % 4) - 1.5) * 0.02;
+      const v = j ? 30 : 74 * tone;
+      d[i * 4] = v; d[i * 4 + 1] = v * 1.02; d[i * 4 + 2] = v * 1.06; d[i * 4 + 3] = 255;
+      height[i] = j ? 0 : 0.6 + fine[i] * 0.2; rough[i] = j ? 0.9 : 0.32 + (n[i] - 0.5) * 0.2;
+    }
+    ctx.putImageData(img, 0, 0);
+    return pack(c, height, rough, S, S, 1);
+  },
+
   carpet(S, seed = 103) {
     const { c, ctx } = makeCanvas(S);
     const n = fbm(S, S, 6, 4, seed), fib = fbm(S, S, 128, 1, seed + 1), wear = fbm(S, S, 2, 3, seed + 5);

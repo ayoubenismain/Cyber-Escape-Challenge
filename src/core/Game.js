@@ -31,6 +31,12 @@ import { Room2006Mission } from '../challenges/Room2006Mission.js';
 import { RestorationTerminalPanel } from '../ui/RestorationTerminal.js';
 import { NARRATION, OBJECTIVES } from '../data/story.js';
 import { DOCUMENTS } from '../data/documents.js';
+import { ITEMS } from '../data/items.js';
+import { Hands } from '../view/Hands.js';
+import { MemoryDirector } from '../story/MemoryRecoveryCinematic.js';
+import { buildWing2026 } from '../world/Wing2026.js';
+import { modernKey, futureKey } from '../objects/ModernProps.js';
+import { antiqueKey } from '../objects/MissionProps.js';
 
 const MENU_CAM = { pos: new THREE.Vector3(0, 1.58, 13.6), look: new THREE.Vector3(0, 2.05, 0) };
 const ENTRY_POSE = { x: 0, z: -2.0, yaw: 0, pitch: -0.02 };
@@ -107,6 +113,8 @@ export class Game {
     this.input = new Input();
     this.controller = new FirstPersonController({ camera: this.camera, input: this.input, collision: this.collision, settings: this.settings, bus: this.bus });
     this.doors = new DoorController({ bus: this.bus, state: this.state, collision: this.collision, tweener: this.tweener, audio: this.audio, mats: this.mats, interactions: this.interactions });
+    this.hands = new Hands({ renderer: r, mats: this.mats, settings: this.settings, bus: this.bus, tweener: this.tweener, controller: this.controller });
+    this.hands.resize(window.innerWidth, window.innerHeight);
 
     const hasSave = GameState.hasSave();
     if (hasSave) this.state.load();
@@ -125,7 +133,10 @@ export class Game {
 
     this._buildUI(hasSave);
     this.mission = new Room2006Mission(this);
-    this.doors.keyHandler = this.mission;
+    this.missions = [this.mission];
+    this.doors.keyHandler = this._keyHandler();
+    this.memories = new MemoryDirector(this);
+    this.applyEra(this.state.get('era'));
     this._bindInput();
     this._bindEvents();
     this._onResize = () => this.resize();
@@ -162,13 +173,108 @@ export class Game {
       data: COMPUTER_2006, bus: this.bus, state: this.state, audio: this.audio, challenges: this.challenges, settings: this.settings,
       siteContext: { flag: this.challenges.content('room2006-web').flag },
     });
-    this.screenTex = new ScreenTexture(this.world.workstation, this.os);
-    this.computerMode = new ComputerMode({ root: this.ui, camera: this.camera, renderer: this.renderer, tweener: this.tweener, os: this.os, ws: this.world.workstation, settings: this.settings, bus: this.bus });
-    const saved = this.state.computer(COMPUTER_2006.id);
-    if (saved.powered) { this.os.resume(saved); this.screenTex.applyOn(); this.screenTex.update(0, true); }
+    const screenTex = new ScreenTexture(this.world.workstation, this.os);
+    const computerMode = new ComputerMode({ root: this.ui, camera: this.camera, renderer: this.renderer, tweener: this.tweener, os: this.os, ws: this.world.workstation, settings: this.settings, bus: this.bus });
+    this.registerComputer({ id: COMPUTER_2006.id, os: this.os, screenTex, computerMode, ws: this.world.workstation });
     this.mission.install(this.world);
+    this.ensureLaterWings();
     this.challenges.replaySolvedEffects();
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  /**
+   * Lazy loading of the later wings: each one is only built once the player
+   * can actually reach it (or a save says they already did).
+   */
+  ensureLaterWings() {
+    if (!this.world?.rooms['room-2006']) return;
+    const s = this.state;
+    const want2026 = s.hasItem('key_2026_entry') || this.doors.get('left')?.locked === false || ['room-2026', 'memory-map'].includes(s.get('room'));
+    if (want2026 && !this.world.rooms['room-2026']) this._buildWing('2026');
+    const wantMap = this.world.rooms['room-2026'] && (s.hasItem('key_memory_map') || s.mission('room-2026').cabinetUnlocked || s.get('room') === 'memory-map' || s.mapState().cells.length);
+    if (wantMap && !this.world.rooms['memory-map'] && this.onBuildMap) this._buildWing('map');
+    const want2046 = s.hasItem('key_2046_entry') || s.get('room') === 'room-2046';
+    if (want2046 && !this.world.rooms['room-2046'] && this.onBuild2046) this._buildWing('2046');
+  }
+
+  _buildWing(which) {
+    const t0 = performance.now();
+    if (which === '2026') {
+      buildWing2026(this.world);
+      this.onBuild2026?.(this.world);
+    } else if (which === 'map') this.onBuildMap(this.world);
+    else if (which === '2046') this.onBuild2046(this.world);
+    this.world.updateVisibility(this._room || this.state.get('room') || 'central');
+    this.perf = { ...(this.perf || {}), ['build-' + which]: Math.round(performance.now() - t0) };
+    this.bus.emit('world:wing-built', { which });
+  }
+
+  /**
+   * Multi-computer registry. `this.os / screenTex / computerMode` always point
+   * at the computer currently in use (the 2006 one by default) so existing
+   * code paths keep working.
+   */
+  registerComputer(pc) {
+    (this.pcs ||= {})[pc.id] = pc;
+    const saved = this.state.computer(pc.id);
+    if (saved.powered) { pc.os.resume(saved); pc.screenTex.applyOn(); pc.screenTex.update(0, true); }
+    if (!this._activePC) this._useComputer(pc.id);
+  }
+
+  _useComputer(id) {
+    const pc = this.pcs?.[id];
+    if (!pc) return null;
+    this._activePC = id;
+    this.os = pc.os; this.screenTex = pc.screenTex; this.computerMode = pc.computerMode;
+    return pc;
+  }
+
+  /** Generic key logic: a key opens exactly the door named by its item (data/items.js). */
+  _keyHandler() {
+    return {
+      canUseKeyOn: (cfg) => !!cfg.requiresKey && this.state.hasItem(cfg.requiresKey) && ITEMS[cfg.requiresKey]?.opens === cfg.id,
+      onKeyUsed: (doorId) => {
+        for (const m of this.missions) m.onKeyUsed?.(doorId);
+        this.hands?.gesture('turn');
+        const item = Object.keys(ITEMS).find((k) => ITEMS[k].opens === doorId);
+        this.bridge.emit('key_used', { itemId: item, doorId });
+      },
+      keyModel: (cfg) => {
+        const model = ITEMS[cfg.requiresKey]?.model;
+        const k = model === 'modern' ? modernKey(this.mats, { tag: '' }) : model === 'future' ? futureKey(this.mats) : antiqueKey(this.mats, { tag: '' });
+        return k;
+      },
+    };
+  }
+
+  // ---- cinematic mode (movement locked, HUD reduced)
+  enterCinematic() {
+    this._preCine = this.mode;
+    this.mode = 'cinematic';
+    this.controller.enabled = false;
+    this.interactions.clearTarget();
+    this.touch.hide();
+    this._unlockPointer();
+    this.hud.setMode('cinematic');
+  }
+
+  leaveCinematic() {
+    if (this.mode !== 'cinematic') return;
+    if (this._preCine === '2d') { this.mode = '2d'; return; }
+    this.controller.applyCamera();
+    this._beginExplore();
+  }
+
+  // ---- era-based UI theme (2006 / 2026 / 2046)
+  setEra(era) {
+    this.state.setEra(era);
+    this.applyEra(this.state.get('era'));
+  }
+
+  applyEra(era = '2006') {
+    if (this.container.dataset.era === era) return;
+    this.container.dataset.era = era;
+    this.bus.emit('ui:era', { era });
   }
 
   _buildFlashlight() {
@@ -289,6 +395,7 @@ export class Game {
       if (key === 'fov') { this.camera.fov = value; this.camera.updateProjectionMatrix(); }
       if (key === 'textSize') this.applyTextSize();
       if (key === 'quality') this.hud.toast(t('toast.qualityReload'));
+      if (key === 'showHands') this.flashlightModel.visible = this.flashlightOn && value === false;
     });
     b.on('door:locked', ({ hint }) => {
       this.hud.toast(hint, { kind: 'locked', iconName: 'lock', duration: 5200 });
@@ -309,13 +416,16 @@ export class Game {
     });
     // computer
     b.on('pc:request-exit', () => this.exitComputer());
-    b.on('pc:request-power-off', () => { if (this.os.phase !== 'off') this.togglePower(); });
-    b.on('pc:toggle-power', () => this.togglePower());
-    b.on('pc:desktop', () => this.narrate('booted', { once: true }));
+    b.on('pc:request-power-off', () => { if (this.os.phase !== 'off') this.togglePower(this._activePC); });
+    b.on('pc:toggle-power', () => this.togglePower(this._activePC));
+    b.on('pc:desktop', (e) => { if (!e?.id || e.id === 'pc-2006') this.narrate('booted', { once: true }); });
     b.on('interaction:prompt', (p) => { if (p?.id === 'doc:wall-note') this.mission.notePointed(); });
     b.on('ui:hint', () => this.showHint());
     b.on('ui:inventory-item', ({ id }) => this.inspector.openItem(id));
-    b.on('state:changed', ({ kind }) => { if (kind === 'inventory' || kind === 'mission') this.hud.refresh(); });
+    b.on('state:changed', ({ kind }) => {
+      if (kind === 'inventory' || kind === 'mission') this.hud.refresh();
+      if (kind === 'inventory' || kind === 'door' || kind === 'mission') this.ensureLaterWings();
+    });
     b.on('bridge:event', (evt) => {
       if (!this.debugEl.hidden) this.debugEl.textContent = this.bridge.log.slice(-8).map((e) => `${e.at.slice(11, 19)} ${e.type} ${JSON.stringify(e.payload)}`).join('\n');
     });
@@ -389,6 +499,7 @@ export class Game {
     if (this.state.computer('pc-2006').powered) this.audio.startComputerHum();
     this._fadeTo(1, 0).then(() => this._fadeTo(0, 0.8));
     this._beginExplore();
+    this.memories.resumePending();
   }
 
   _beginExplore() {
@@ -438,7 +549,9 @@ export class Game {
   toggleFlashlight() {
     this.flashlightOn = !this.flashlightOn;
     this.flashlight.intensity = this.flashlightOn ? 14 : 0;
-    this.flashlightModel.visible = this.flashlightOn;
+    const handsOn = this.settings.get('showHands') !== false;
+    this.flashlightModel.visible = this.flashlightOn && !handsOn;
+    this.hands.setFlashlight(this.flashlightOn);
     this.audio.play('flashlight');
     this.touch.setFlashlight(this.flashlightOn);
   }
@@ -516,14 +629,15 @@ export class Game {
   }
 
   // =================================================================== computer
-  togglePower() {
+  togglePower(id = this._activePC) {
     this.ensureWing();
+    const pc = this._useComputer(id || 'pc-2006');
     const os = this.os;
     this.audio.play('powerButton');
-    const btn = this.world.workstation.powerButton;
+    const btn = pc.ws.powerButton;
     this.tweener.add({ duration: 0.25, ease: Ease.linear, onUpdate: (k) => { btn.position.z = btn.userData.z0 ?? (btn.userData.z0 = btn.position.z); btn.position.z = btn.userData.z0 - Math.sin(k * Math.PI) * 0.005; } });
     if (os.phase === 'off') {
-      setTimeout(() => this.audio.play('crtOn'), 250);
+      if (pc.ws.kind !== 'modern') setTimeout(() => this.audio.play('crtOn'), 250);
       this.audio.startComputerHum();
       this.screenTex.applyOn();
       os.powerOn();
@@ -536,9 +650,10 @@ export class Game {
     }
   }
 
-  async enterComputer(ctx = { mode: '3d' }) {
+  async enterComputer(ctx = { mode: '3d' }, id = 'pc-2006') {
     this.ensureWing();
     if (this.mode === 'computer') return;
+    this._useComputer(id);
     const from2d = ctx.mode === '2d';
     this._computerFrom = from2d ? '2d' : 'explore';
     this.mode = 'computer';
@@ -647,9 +762,10 @@ export class Game {
       this.world.updateVisibility(this.camera.position.z > -0.3 ? 'hall' : 'central');
     }
     this.world.update(dt, this.time);
-    this.screenTex?.update(dt);
+    for (const pc of Object.values(this.pcs || {})) pc.screenTex.update(dt);
     if (this.mode === 'computer' && this.computerMode.active && !this.computerMode.compact) this.computerMode.layout();
-    if (this.mode !== '2d' || !this._skip2DRender) this.renderer.render(this.scene, this.camera);
+    this.hands.update(dt, { active: this.mode === 'explore', time: this.time });
+    if (this.mode !== '2d' || !this._skip2DRender) { this.renderer.render(this.scene, this.camera); if (this.mode === 'explore' || this.mode === 'cinematic') this.hands.render(); }
     this._stats(dt);
   }
 
@@ -668,6 +784,7 @@ export class Game {
     const w = window.innerWidth, h = window.innerHeight;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.hands?.resize(w, h);
     this.computerMode?.layout();
   }
 
@@ -677,7 +794,7 @@ export class Game {
     this.input?.dispose();
     this.audio.dispose();
     this.bridge.dispose();
-    this.computerMode?.dispose();
+    for (const pc of Object.values(this.pcs || {})) pc.computerMode.dispose();
     this.scene?.traverse((o) => { o.geometry?.dispose?.(); });
     disposeMaterials();
     textureLibrary.dispose();

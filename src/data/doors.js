@@ -5,8 +5,11 @@
  *
  * initial: state on a fresh session (saved state overrides it)
  * unlockWhen: { challenge } → door unlocks automatically when that challenge is solved
- * requiresKey: inventory item id → door is unlocked manually by the player holding that key
+ * requiresKey: inventory item id → door is unlocked manually by the player holding that key.
+ *              Each key opens exactly one door (data/items.js `opens`).
+ * memory: id of the MemoryRecoveryCinematic played once when this door is unlocked with its key
  * lock: 'chains' adds the chain + padlock assembly while locked
+ * wall: n | s | e | w — the wall of `room` the door is cut into (rotationY orients the leaves)
  */
 export const DOORS = [
   {
@@ -25,21 +28,18 @@ export const DOORS = [
   {
     id: 'left',
     room: 'central',
-    to: 'vestibule-left',
+    to: 'room-2026',
     position: [-2.3, 0, -13],
     wall: 'n',
     width: 1.15,
     height: 2.45,
     initial: { locked: true, open: false },
     lock: 'chains',
-    unlockWhen: null,
-    requiresKey: 'key-room2', // unlocked manually with the key found in room 2006
-    plaque: { fr: ['SALLE II', '2027 – 2045'], en: ['ROOM II', '2027 – 2045'] },
-    label: { fr: 'Porte de la salle II', en: 'Door to room II' },
-    lockedHint: {
-      fr: 'Cette porte nécessite une clé.',
-      en: 'This door requires a key.',
-    },
+    requiresKey: 'key_2026_entry', // found in the Room I (2006) locker
+    memory: 'memory-2006-2026',
+    plaque: { fr: ['SALLE II', '2026'], en: ['ROOM II', '2026'] },
+    label: { fr: 'Porte de 2026', en: '2026 door' },
+    lockedHint: { fr: 'Cette porte nécessite une clé.', en: 'This door requires a key.' },
   },
   {
     id: 'center',
@@ -56,36 +56,34 @@ export const DOORS = [
   {
     id: 'right',
     room: 'central',
-    to: 'vestibule-right',
+    to: 'room-2046',
     position: [2.3, 0, -13],
     wall: 'n',
     width: 1.15,
     height: 2.45,
     initial: { locked: true, open: false },
     lock: 'chains',
-    unlockWhen: { challenge: 'placeholder-room-3' },
+    requiresKey: 'key_2046_entry', // found at the end of the Lost Memory Map
     plaque: { fr: ['SALLE III', '2046'], en: ['ROOM III', '2046'] },
-    label: { fr: 'Porte de la salle III', en: 'Door to room III' },
-    lockedHint: {
-      fr: 'Verrouillée. Cette salle s’ouvrira lorsque les archives précédentes seront restaurées.',
-      en: 'Locked. This room will open once the previous archives are restored.',
-    },
+    label: { fr: 'Porte de 2046', en: '2046 door' },
+    lockedHint: { fr: 'Cette porte nécessite une clé.', en: 'This door requires a key.' },
   },
   {
-    id: 'archive-2007',
-    room: 'room-2006',
-    to: null, // not built yet — future room
-    position: [1.5, 0, -24],
-    wall: 'n',
+    // Internal door of Room II: access to the Lost Memory Map.
+    id: 'map',
+    room: 'room-2026',
+    to: 'memory-map',
+    position: [-12, 0, -18],
+    wall: 'w',
+    rotationY: Math.PI / 2,
     width: 1.1,
     height: 2.4,
+    style: 'metal',
     initial: { locked: true, open: false },
     lock: 'chains',
-    unlockWhen: null, // assign a challenge id here in a later phase
-    label: { fr: 'Porte des archives 2007', en: '2007 archives door' },
-    lockedHint: {
-      fr: 'Les archives suivantes sont encore scellées.',
-      en: 'The next archives are still sealed.',
-    },
+    requiresKey: 'key_memory_map',
+    plaque: { fr: ['CARTOGRAPHIE', 'DES SOUVENIRS'], en: ['MEMORY', 'MAP'] },
+    label: { fr: 'Porte de la cartographie', en: 'Memory map door' },
+    lockedHint: { fr: 'Cette porte nécessite une clé.', en: 'This door requires a key.' },
   },
 ];

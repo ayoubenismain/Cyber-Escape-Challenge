@@ -20,6 +20,9 @@ export const LIFECYCLE = [
   'challenge_started', 'room_entered', 'object_inspected', 'computer_activated',
   'puzzle_completed', 'flag_validated', 'cabinet_unlocked', 'key_collected', 'door_unlocked', 'room_completed',
   'memory_restored', 'mission_completed', 'return_to_museum',
+  // Phase 2 — memories across time
+  'key_used', 'memory_recovered', 'network_connected', 'command_recovered', 'challenge_completed', 'cabinet_opened',
+  'map_checkpoint', 'map_completed',
 ];
 
 function readConfig() {
@@ -42,6 +45,9 @@ function readConfig() {
     allowedOrigin,
     validationEndpoint: null, // provided by the host adapter in production
     validationMode: q.get('validation') === 'remote' ? 'remote' : 'mock',
+    // Mnémo AI: 'local' (deterministic guide, default), 'remote' or 'hybrid'.
+    // The endpoint is a same-origin backend route provided by the host; the API key stays server-side.
+    ai: { mode: ['remote', 'hybrid'].includes(q.get('ai')) ? q.get('ai') : 'local', endpoint: null, timeoutMs: 8000 },
     debug: q.has('debug'),
   };
 }

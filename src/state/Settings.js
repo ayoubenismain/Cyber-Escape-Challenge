@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS = {
   textSize: 'normal', // 'normal' | 'large'
   volume: { master: 0.8, environment: 0.7, interaction: 0.8, narration: 0.9 },
   showFps: false,
+  showHands: true, // first-person hands & forearms
+  narrationVoice: true, // synthesized voice for memory narrations (subtitles always available)
 };
 
 /** Persistent user settings with change notification. */

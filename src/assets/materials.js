@@ -55,6 +55,38 @@ export function createMaterials() {
   return cache;
 }
 
+/**
+ * Materials of the later eras (2026 lab, memory map, 2046 exhibition).
+ * Created lazily when those wings are first built, so their textures are not
+ * generated at start-up.
+ */
+export function ensureModernMaterials(mats) {
+  if (mats.concrete) return mats;
+  const T = (n, r) => textureLibrary.get(n, r);
+  const std = (opts) => new THREE.MeshStandardMaterial(opts);
+  Object.assign(mats, {
+    concrete: std({ ...T('concrete'), color: 0xb4b6b8, roughness: 0.85 }),
+    concreteWall: std({ ...T('concrete'), color: 0x8e949a, roughness: 1 }),
+    tiles: std({ ...T('tiles'), color: 0xb8bcc2, roughness: 0.5, metalness: 0.1 }),
+    plasterCool: std({ ...T('plaster'), color: 0xb8bcbf, roughness: 1 }),
+    acoustic: std({ color: 0x23272c, roughness: 1 }),
+    metalDark: std({ color: 0x2a2d31, metalness: 0.65, roughness: 0.42 }),
+    steel: std({ color: 0x8d9298, metalness: 0.85, roughness: 0.32 }),
+    aluminium: std({ color: 0xb9bdc2, metalness: 0.8, roughness: 0.35 }),
+    blackGloss: std({ color: 0x0b0c0e, metalness: 0.3, roughness: 0.18 }),
+    plasticBlack: std({ color: 0x17181b, roughness: 0.55 }),
+    plasticWhite: std({ color: 0xd9dbdc, roughness: 0.45 }),
+    shellWhite: std({ color: 0xe6e8ea, metalness: 0.15, roughness: 0.28 }),
+    deskTop: std({ ...T('woodDark'), color: 0x8a7a6a, roughness: 0.75 }),
+    ledTeal: new THREE.MeshBasicMaterial({ color: 0x6fd7e0 }),
+    ledViolet: new THREE.MeshBasicMaterial({ color: 0x9a86d8 }),
+    ledWarm: new THREE.MeshBasicMaterial({ color: 0xffe0b8 }),
+    holo: new THREE.MeshBasicMaterial({ color: 0x8fe3f0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+    glassClear: new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.12, depthWrite: false }),
+  });
+  return mats;
+}
+
 export function disposeMaterials() {
   if (!cache) return;
   for (const m of Object.values(cache)) m.dispose();

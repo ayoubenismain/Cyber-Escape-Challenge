@@ -9,6 +9,7 @@ function normalize(answer, mode) {
   let a = String(answer ?? '').normalize('NFC');
   if (mode === 'upper-trim') a = a.trim().toUpperCase();
   else if (mode === 'trim') a = a.trim();
+  else if (mode === 'lower-trim-space') a = a.trim().toLowerCase().replace(/\s+/g, ' ');
   return a.slice(0, 256); // hard cap — never send unbounded input anywhere
 }
 

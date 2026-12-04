@@ -278,15 +278,6 @@ export class World {
     const corridorLight = new THREE.PointLight(0xffb070, 5, 7, 1.7); corridorLight.position.set(-0.4, 2.1, -15.2); g.add(corridorLight);
     this.corridorLight = corridorLight;
 
-    // vestibules behind the chained doors (future rooms)
-    for (const [x, room, label] of [[-2.3, 'vestibule-left', ['SALLE II', 'en restauration']], [2.3, 'vestibule-right', ['SALLE III', 'en construction']]]) {
-      buildRoomShell(sb, collision, mats, {
-        x0: x - 0.62, x1: x + 0.62, z0: -15.3, z1: -13.3, h: 2.8, wainscot: 0, cornice: false,
-        walls: { s: { faceOnly: true, openings: [{ c: x, w: 1.15, h: 2.45 }] } },
-      });
-      const sign = plaque(mats, label, { w: 0.7, h: 0.3 }); sign.position.set(x, 1.6, -15.28); g.add(sign);
-    }
-
     // room
     buildRoomShell(sb, collision, mats, {
       x0: -3.5, x1: 3.5, z0: -24, z1: -17, h: 3.4, wainscot: 0, cornice: false, beams: 2,
@@ -298,8 +289,12 @@ export class World {
       },
     });
     buildWindow(sb, mats, { x: 3.5, zc: -19.6, w: 1.0, bottom: 1.2, h: 1.3, inward: -1 });
-    const archiveDoor = DOORS.find((d) => d.id === 'archive-2007');
-    buildDoorSurround(sb, mats, { x: archiveDoor.position[0], z: -24, w: archiveDoor.width, h: archiveDoor.height, inward: 1, style: 'wood' });
+    // The former internal door of Room I was removed: the north wall is continuous.
+    // A museum exhibit panel now occupies that bay.
+    const panel = plaque(mats, ['FONDS D’ARCHIVES — 2006', '', 'Postes de travail, disquettes,', 'premiers sites web des musées.'], { w: 0.78, h: 0.5, font: '28px "Cormorant Garamond", serif' });
+    panel.position.set(1.5, 1.62, -24 + 0.02); g.add(panel);
+    sb.box(mats.wood, 0.86, 0.58, 0.03, 1.5, 1.62, -24 + 0.005, { uv: 1 });
+    const panelLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.06), mats.brass); panelLight.position.set(1.5, 1.98, -23.95); g.add(panelLight);
     const ex = plaque(mats, ['SALLE I — 2006', 'Poste de travail reconstitué'], { w: 0.7, h: 0.22, font: '30px "Cormorant Garamond", serif' });
     ex.position.set(1.4, 1.55, -17.0 - 0.02); ex.rotation.y = Math.PI; g.add(ex);
 
@@ -408,6 +403,9 @@ export class World {
     }
   }
 
+  /** Per-room animation callbacks (only run while that room is rendered). */
+  animate(room, fn) { ((this.roomAnimated ||= {})[room] ||= []).push(fn); }
+
   _doc(room, docId, object, range = 2.2) {
     const doc = DOCUMENTS[docId];
     this.interactions.register({
@@ -457,7 +455,7 @@ export class World {
         const c = this.game.state.computer('pc-2006');
         return { action: c.powered ? t('act.powerOff') : t('act.powerOn'), name: t('obj.tower') };
       },
-      action: () => this.game.togglePower(),
+      action: () => this.game.togglePower('pc-2006'),
       describe2D: () => ({ name: t('obj.tower'), status: this.game.state.computer('pc-2006').powered ? t('pc.on') : t('pc.off') }),
     });
     const screenTargets = new THREE.Group();
@@ -518,29 +516,30 @@ export class World {
   /** Which logical room contains (x, z). */
   roomAt(x, z) {
     if (z > -0.3) return 'hall';
-    if (z > -13.3) return 'central';
-    if (z > -17) {
-      if (x < -1.3) return 'vestibule-left';
-      if (x > 1.3) return 'vestibule-right';
-      return 'room-2006';
-    }
+    if (z > -13.3 && x > -5.2 && x < 5.2) return 'central';
+    if (x < -12) return 'memory-map';
+    if (x < -3.75 || (x < -1.3 && z > -17)) return 'room-2026';
+    if (x > 3.9 || (x > 1.3 && z > -17)) return 'room-2046';
     return 'room-2006';
   }
 
-  /** Room-based visibility culling. */
+  /** Room-based visibility culling (rooms that are not built yet are simply absent). */
   updateVisibility(room) {
     const vis = {
       hall: ['hall', 'central'],
-      central: ['hall', 'central', 'room-2006'],
+      central: ['hall', 'central', 'room-2006', 'room-2026', 'room-2046'],
       'room-2006': ['central', 'room-2006'],
-      'vestibule-left': ['central', 'room-2006'],
-      'vestibule-right': ['central', 'room-2006'],
+      'room-2026': ['central', 'room-2026', 'memory-map'],
+      'memory-map': ['room-2026', 'memory-map'],
+      'room-2046': ['central', 'room-2046'],
     }[room] || Object.keys(this.rooms);
     for (const [k, g] of Object.entries(this.rooms)) g.visible = vis.includes(k);
+    this.visibleRoom = room;
   }
 
   update(dt, time) {
     for (const fn of this.animated) fn(dt, time);
+    for (const [room, fns] of Object.entries(this.roomAnimated || {})) if (this.rooms[room]?.visible) for (const fn of fns) fn(dt, time);
     // subtle candle-like flicker of warm practicals
     const f = 1 + Math.sin(time * 7.3) * 0.02 + Math.sin(time * 13.1) * 0.015;
     if (this.corridorLight) this.corridorLight.intensity = 5 * f;
@@ -548,10 +547,10 @@ export class World {
 }
 
 // ---------------------------------------------------------------- utils
-function place(obj, x, y, z, ry = 0) { obj.position.set(x, y, z); obj.rotation.y = ry; return obj; }
+export function place(obj, x, y, z, ry = 0) { obj.position.set(x, y, z); obj.rotation.y = ry; return obj; }
 
 /** Bake a prop into the static batch; dynamic children (glass) are re-parented to `parent`. */
-function placeStatic(sb, parent, group, x, y, z, ry = 0) {
+export function placeStatic(sb, parent, group, x, y, z, ry = 0) {
   group.position.set(x, y, z); group.rotation.y = ry;
   group.updateMatrixWorld(true);
   bakeGroup(sb, group);
