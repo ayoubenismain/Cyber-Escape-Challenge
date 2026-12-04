@@ -2,6 +2,7 @@ import { el } from '../ui/dom.js';
 import { VirtualFS, formatSize } from './VirtualFS.js';
 import { osIcon } from './icons.js';
 import { t, tr } from '../i18n/index.js';
+import { documentSource, renderSource, needleFor } from './htmlSource.js';
 
 const iconFor = (n) => (n.type === 'dir' ? 'folder' : n.kind === 'image' ? 'image' : n.kind === 'binary' ? 'binary' : n.name?.endsWith('.log') ? 'log' : 'text');
 const typeFor = (n) => (n.type === 'dir' ? t('os.type.folder') : n.kind === 'image' ? t('os.type.image') : n.kind === 'binary' ? t('os.type.app') : t('os.type.text'));
@@ -78,6 +79,7 @@ function explorer(os, { path = 'C:/' } = {}) {
 // ------------------------------------------------------------------ notepad
 function notepad(os, { path = null, content = null, readOnly = false, title = null } = {}) {
   const node = path ? os.fs.resolve(path) : null;
+  if (node) os.fileOpened(path, node);
   const ta = el('textarea', { class: 'np-text', spellcheck: 'false', 'aria-label': title || t('os.notepad') });
   ta.value = content ?? node?.content ?? '';
   ta.readOnly = readOnly;
@@ -114,19 +116,32 @@ function imageviewer(os, { path }) {
     ctx.fillStyle = '#6a5a46'; ctx.beginPath(); ctx.moveTo(40, 115); ctx.lineTo(200, 50); ctx.lineTo(360, 115); ctx.fill();
     for (let i = 0; i < 5; i++) { ctx.fillStyle = '#d8d0bc'; ctx.fillRect(80 + i * 52, 130, 14, 120); }
     ctx.fillStyle = '#3a2e24'; ctx.fillRect(180, 190, 40, 70);
-    ctx.fillStyle = '#fff'; ctx.font = '12px Tahoma, sans-serif'; ctx.fillText('Inauguration — 02/02/2006', 10, 290);
+    ctx.fillStyle = '#fff'; ctx.font = '12px Tahoma, sans-serif'; ctx.fillText(node?.image === 'musee' ? 'Musée des Souvenirs — façade, 2006' : 'Inauguration — 02/02/2006', 10, 290);
   }
   return { title: `${VirtualFS.split(path).pop()} - ${t('os.viewer')}`, icon: 'image', el: el('div', { class: 'iv' }, c), w: 440, h: 360 };
 }
 
 // ------------------------------------------------------------------ browser
+/** Resolve a simulated site's markup (static string, or a function of the challenge context). */
+function siteHTML(os, site) {
+  return typeof site.html === 'function' ? site.html(os.siteContext || {}) : site.html;
+}
+
 function browser(os, { url } = {}) {
   const sites = os.data.sites;
   const history = []; let idx = -1;
   const addr = el('input', { class: 'os-input addr', 'aria-label': t('os.address') });
   const page = el('div', { class: 'br-page', tabindex: '0' });
   const status = el('div', { class: 'os-status' }, t('os.done'));
-  let current = null;
+  const dev = el('div', { class: 'br-dev', hidden: true, role: 'region', 'aria-label': t('os.dev.title') });
+  const menuLayer = el('div', { class: 'br-ctx', hidden: true, role: 'menu' });
+  let current = null; let source = null; let devView = null;
+
+  const sourceOf = (u) => {
+    const site = sites[u];
+    if (!site) return documentSource({ title: t('os.404title'), body: '<!-- 404 -->' });
+    return documentSource({ title: site.title, body: siteHTML(os, site) });
+  };
   const load = (u, push = true) => {
     u = u.trim();
     if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
@@ -135,47 +150,118 @@ function browser(os, { url } = {}) {
     page.classList.add('loading');
     setTimeout(() => {
       page.classList.remove('loading');
-      current = u;
+      current = u; source = sourceOf(u);
       addr.value = u;
       const site = sites[u];
       if (site) {
-        page.innerHTML = site.html; // trusted, authored mock content (data/computer2006.js)
+        page.innerHTML = siteHTML(os, site); // trusted, authored mock content (data/computer2006.js)
         win.setTitle?.(`${site.title} - ${t('os.browser')}`);
       } else {
         page.innerHTML = `<div class="site site-error"><h1>${esc(t('os.404title'))}</h1><p>${esc(t('os.404text'))}</p><ul><li>${esc(t('os.404hint'))}</li></ul><p class="muted">${esc(u)}</p></div>`;
       }
       if (push) { history.splice(idx + 1); history.push(u); idx = history.length - 1; }
       status.textContent = t('os.done');
+      if (!dev.hidden) showDev();
       os.bus.emit('pc:page', { url: u });
     }, 280 + Math.random() * 400);
   };
+  const back = () => { if (idx > 0) load(history[--idx], false); };
+  const reload = () => current && load(current, false);
   page.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-href]');
     if (a) { e.preventDefault(); os.sound('uiClick'); load(a.dataset.href); }
   });
+
+  // --- view source (separate window, like a 2006 browser)
   const viewSource = () => {
     if (!current) return;
-    const site = sites[current];
-    const src = site ? site.html.trim() : '<!-- 404 -->';
-    os.openApp('notepad', { content: `<html>\n<head><title>${site?.title || ''}</title></head>\n<body>\n${src}\n</body>\n</html>`, readOnly: true, title: `${t('os.source')} : ${current}` });
-    os.bus.emit('pc:source', { url: current });
-    if (site?.placeholder) os.clue('pc:source-comment');
+    os.openApp('source', { url: current, source });
+    os.bus.emit('pc:source', { url: current, via: 'view-source' });
   };
+  // --- docked developer tools ("Inspecter l'élément")
+  const showDev = (target) => {
+    if (!current) return;
+    devView = renderSource(source, { label: t('os.dev.elements') });
+    dev.replaceChildren(
+      el('div', { class: 'br-dev-head' },
+        el('span', { class: 'br-dev-tab on' }, t('os.dev.elements')),
+        el('span', { class: 'br-dev-url' }, current),
+        el('button', { class: 'win-btn close', type: 'button', 'aria-label': t('ui.close'), onclick: () => { dev.hidden = true; os.version++; } })),
+      devView.el);
+    dev.hidden = false;
+    os.version++;
+    if (target) requestAnimationFrame(() => devView.select(needleFor(target)));
+    os.bus.emit('pc:source', { url: current, via: 'inspector' });
+  };
+  const toggleDev = () => { if (dev.hidden) showDev(); else { dev.hidden = true; os.version++; } };
+
+  // --- context menu inside the virtual page only
+  const closeMenu = () => { menuLayer.hidden = true; };
+  let menuTarget = null;
+  page.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    menuTarget = e.target;
+    const scale = os._scale();
+    const r = body.getBoundingClientRect();
+    const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+    const item = (label, key, fn) => el('button', { type: 'button', role: 'menuitem', class: 'br-ctx-item', onclick: () => { closeMenu(); os.sound('uiClick'); fn(); } }, el('span', {}, label), key ? el('kbd', {}, key) : null);
+    menuLayer.replaceChildren(
+      item(t('os.back'), null, back),
+      item(t('os.ctx.reload'), null, reload),
+      el('hr'),
+      item(t('os.viewSourceFull'), 'Ctrl+U', viewSource),
+      item(t('os.ctx.inspect'), null, () => showDev(menuTarget)),
+    );
+    menuLayer.hidden = false;
+    const mw = 210, mh = 140;
+    menuLayer.style.left = Math.min(x, body.offsetWidth - mw - 4) + 'px';
+    menuLayer.style.top = Math.min(y, body.offsetHeight - mh - 4) + 'px';
+    menuLayer.querySelector('button')?.focus();
+  });
+  const outside = (e) => { if (!menuLayer.hidden && !menuLayer.contains(e.target)) closeMenu(); };
+  document.addEventListener('pointerdown', outside, true);
+
   addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(addr.value); });
   const bar = el('div', { class: 'os-toolbar' },
-    el('button', { class: 'os-tbtn', type: 'button', onclick: () => { if (idx > 0) load(history[--idx], false); } }, '◀ ' + t('os.back')),
+    el('button', { class: 'os-tbtn', type: 'button', onclick: back }, '◀ ' + t('os.back')),
     el('button', { class: 'os-tbtn', type: 'button', onclick: () => { if (idx < history.length - 1) load(history[++idx], false); } }, t('os.forward') + ' ▶'),
-    el('button', { class: 'os-tbtn', type: 'button', onclick: () => current && load(current, false) }, '↻'),
-    el('button', { class: 'os-tbtn', type: 'button', onclick: () => load(os.data.homepage) }, '⌂ ' + t('os.home')),
-    el('button', { class: 'os-tbtn', type: 'button', title: t('os.viewSource'), onclick: viewSource }, '</> ' + t('os.source')));
+    el('button', { class: 'os-tbtn', type: 'button', 'aria-label': t('os.ctx.reload'), onclick: reload }, '↻'),
+    el('button', { class: 'os-tbtn', type: 'button', onclick: () => load(os.data.homepage) }, '⌂ ' + t('os.home')));
   const menu = el('div', { class: 'os-menubar' },
     el('button', { type: 'button', onclick: () => load(os.data.homepage) }, t('os.file')),
-    el('button', { type: 'button', onclick: viewSource }, t('os.viewMenu') + ' › ' + t('os.source')),
+    el('button', { type: 'button', title: 'Ctrl+U', onclick: viewSource }, t('os.viewMenu') + ' › ' + t('os.source')),
+    el('button', { type: 'button', onclick: toggleDev }, t('os.tools') + ' › ' + t('os.dev.title')),
     el('button', { type: 'button', onclick: () => load('http://forum.web2006.net/') }, t('os.favorites')));
-  const body = el('div', { class: 'br' }, menu, bar, el('div', { class: 'os-addrbar' }, el('span', {}, t('os.address')), addr, el('button', { class: 'os-tbtn go', type: 'button', onclick: () => load(addr.value) }, t('os.go'))), page, status);
-  const win = { title: t('os.browser'), icon: 'browser', el: body, w: 620, h: 440 };
+  const body = el('div', { class: 'br' }, menu, bar, el('div', { class: 'os-addrbar' }, el('span', {}, t('os.address')), addr, el('button', { class: 'os-tbtn go', type: 'button', onclick: () => load(addr.value) }, t('os.go'))), page, dev, status, menuLayer);
+  body.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyU') { e.preventDefault(); e.stopPropagation(); viewSource(); }
+    else if (e.key === 'F12') { e.preventDefault(); e.stopPropagation(); toggleDev(); }
+    else if (e.key === 'Escape' && !menuLayer.hidden) { e.preventDefault(); e.stopPropagation(); closeMenu(); page.focus(); }
+  });
+  const win = { title: t('os.browser'), icon: 'browser', el: body, w: 640, h: 470, onClose: () => document.removeEventListener('pointerdown', outside, true) };
   queueMicrotask(() => load(url || os.data.homepage));
   return win;
+}
+
+// ------------------------------------------------------------------ view-source window
+function source(os, { url, source: src }) {
+  const view = renderSource(src || '', { label: t('os.source') });
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(src); fb.textContent = t('os.copied'); } catch { fb.textContent = t('os.copyFail'); }
+    setTimeout(() => { fb.textContent = ''; }, 1800);
+  };
+  const fb = el('span', { class: 'src-fb', role: 'status', 'aria-live': 'polite' });
+  const bar = el('div', { class: 'os-menubar' },
+    el('button', { type: 'button', onclick: copy }, t('os.copyAll')),
+    el('button', { type: 'button', onclick: () => view.el.classList.toggle('wrap') }, t('os.wrap')),
+    fb);
+  const body = el('div', { class: 'src-win' }, bar, view.el);
+  body.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA' && document.activeElement === view.el) {
+      e.preventDefault(); const r = document.createRange(); r.selectNodeContents(view.el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+  });
+  return { title: `${t('os.sourceOf')} ${url}`, icon: 'notepad', el: body, w: 600, h: 420, focus: () => view.el.focus() };
 }
 
 // ------------------------------------------------------------------ terminal
@@ -213,7 +299,7 @@ function terminal(os) {
     type: (a) => {
       if (!a[0]) return print(t('os.term.syntax'));
       const n = os.fs.resolve(VirtualFS.join(cwd, a[0].replace(/\\/g, '/')));
-      if (n?.type === 'file') print(n.kind === 'text' ? n.content : t('os.term.binary'));
+      if (n?.type === 'file') { print(n.kind === 'text' ? n.content : t('os.term.binary')); os.fileOpened(VirtualFS.join(cwd, a[0].replace(/\\/g, '/')), n); }
       else print(t('os.term.noFile'));
     },
     cat: (a) => cmds.type(a),
@@ -292,4 +378,4 @@ function restore(os) {
   return { title: t('os.restore'), icon: 'restore', el: body, w: 560, h: 400, focus: () => detail.querySelector('input')?.focus() };
 }
 
-export const APPS = { explorer, notepad, imageviewer, browser, terminal, restore };
+export const APPS = { explorer, notepad, imageviewer, browser, source, terminal, restore };

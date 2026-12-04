@@ -1,7 +1,7 @@
 import { storage } from '../core/storage.js';
 
 const SAVE_KEY = 'session';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 function newSessionId() {
   if (crypto?.randomUUID) return crypto.randomUUID();
@@ -25,7 +25,40 @@ function freshState() {
     computers: {}, // id -> { powered, booted, files: { path: content } }
     objective: 'enter',
     completed: false,
+    inventory: [], // collected item ids (data/items.js)
+    mission: {}, // room id -> persistent stage flags (see challenges/Room2006Mission.js)
   };
+}
+
+/**
+ * Save migrations. v3 saves come from the placeholder demo (drawer code →
+ * Mnémo Restore → automatic door unlock). Its progress must not carry over,
+ * otherwise room II could already be open, so only position, computer and
+ * story flags are kept.
+ */
+function migrate(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (s.version === SAVE_VERSION) return s;
+  if (s.version === 3) {
+    const base = freshState();
+    const doors = { ...(s.doors || {}) };
+    delete doors.left; // was opened by the demo challenge
+    return {
+      ...base,
+      sessionId: s.sessionId || base.sessionId,
+      startedAt: s.startedAt ?? null,
+      entered: !!s.entered,
+      room: s.room || 'hall',
+      player: s.player || null,
+      doors,
+      computers: s.computers || {},
+      flags: { narrated: s.flags?.narrated || [] },
+      objective: s.entered ? 'explore' : 'enter',
+      clues: (s.clues || []).filter((c) => !/^demo-|^example-|^pc:source-comment$/.test(c)),
+      inspected: s.inspected || [],
+    };
+  }
+  return null;
 }
 
 /**
@@ -40,14 +73,16 @@ export class GameState {
   }
 
   static hasSave() {
-    const s = storage.get(SAVE_KEY);
-    return !!(s && s.version === SAVE_VERSION && s.entered);
+    const s = migrate(storage.get(SAVE_KEY));
+    return !!(s && s.entered);
   }
 
   load() {
-    const s = storage.get(SAVE_KEY);
-    if (s && s.version === SAVE_VERSION) {
+    const raw = storage.get(SAVE_KEY);
+    const s = migrate(raw);
+    if (s) {
       this.state = { ...freshState(), ...s };
+      if (raw.version !== SAVE_VERSION) storage.set(SAVE_KEY, this.state);
       return true;
     }
     return false;
@@ -146,6 +181,36 @@ export class GameState {
   patchComputer(id, patch) {
     Object.assign(this.computer(id), patch);
     this._changed('computer', { id, computer: this.computer(id) });
+  }
+
+  // ---- inventory ---------------------------------------------------------
+  hasItem(id) { return this.state.inventory.includes(id); }
+
+  /** @returns {boolean} true only the first time the item is added */
+  addItem(id) {
+    if (this.hasItem(id)) return false;
+    this.state.inventory.push(id);
+    this._changed('inventory', { id, added: true });
+    return true;
+  }
+
+  removeItem(id) {
+    if (!this.hasItem(id)) return false;
+    this.state.inventory = this.state.inventory.filter((i) => i !== id);
+    this._changed('inventory', { id, added: false });
+    return true;
+  }
+
+  // ---- missions (per-room persistent stage flags) -----------------------
+  mission(room) { return this.state.mission[room] || (this.state.mission[room] = {}); }
+
+  /** Set a mission flag once. @returns {boolean} true if it changed */
+  markMission(room, key, value = true) {
+    const m = this.mission(room);
+    if (m[key] === value) return false;
+    m[key] = value;
+    this._changed('mission', { room, key, value });
+    return true;
   }
 
   // ---- player ------------------------------------------------------------

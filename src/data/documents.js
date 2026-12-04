@@ -4,8 +4,8 @@
  *
  * style: 'handwritten' | 'typed' | 'print'
  * clue:  id recorded in the journal when read (null = flavour only)
- * placeholder: true → content exists to demonstrate the mechanic; replace with
- *              the real puzzle material in the next phase.
+ * prompt: optional custom interaction label ({ fr, en })
+ * placeholder: true → content is provisional (shows an “Example” stamp)
  */
 export const DOCUMENTS = {
   'hall-notice': {
@@ -67,88 +67,102 @@ export const DOCUMENTS = {
     signature: { fr: '— T.', en: '— T.' },
     clue: 'story-start-2006',
   },
+  'wall-note': {
+    style: 'handwritten',
+    title: { fr: 'Note de l’archiviste', en: 'The archivist’s note' },
+    prompt: { fr: 'Lire la note', en: 'Read the note' },
+    paragraphs: {
+      fr: [
+        '14 mars 2006 — Note de l’archiviste',
+        '« Quelqu’un a modifié nos archives numériques. Avant de quitter cette salle, j’ai laissé quelques informations sur mon ordinateur.',
+        'Si vous souhaitez retrouver la clé, commencez par examiner mes fichiers personnels.',
+        'Ne vous fiez pas uniquement à ce que vous voyez. »',
+      ],
+      en: [
+        '14 March 2006 — The archivist’s note',
+        '“Someone tampered with our digital archives. Before leaving this room, I left some information on my computer.',
+        'If you want to find the key, start by looking through my personal files.',
+        'Don’t trust only what you see.”',
+      ],
+    },
+    clue: 'room2006-note',
+  },
   'desk-memo': {
     style: 'typed',
-    placeholder: true,
     title: { fr: 'Note de service — mars 2006', en: 'Office memo — March 2006' },
     paragraphs: {
       fr: [
-        'Objet : mise en ligne du site d’archives',
-        'Le site des archives numériques est en ligne depuis lundi. Pensez à retirer les commentaires de développement du code source avant la visite du ministère !',
-        'Les codes de restauration ne doivent JAMAIS être écrits dans le site. Rangez-les dans le classeur, tiroir de l’année en cours.',
+        'Objet : visite du ministère (mercredi 15 mars)',
+        'Merci de laisser la salle informatique en ordre et le poste de l’archiviste allumé pour la démonstration du site des archives.',
+        'Le casier sécurisé et son terminal de restauration ont été installés le 10 mars. Ne pas débrancher le câble.',
       ],
       en: [
-        'Subject: archive website launch',
-        'The digital archive website has been online since Monday. Remember to remove development comments from the source code before the ministry visit!',
-        'Restoration codes must NEVER be written in the website. Keep them in the filing cabinet, in the current year’s drawer.',
+        'Subject: ministry visit (Wednesday 15 March)',
+        'Please keep the computer room tidy and leave the archivist’s workstation on for the archive website demonstration.',
+        'The secure locker and its restoration terminal were installed on 10 March. Do not unplug the cable.',
       ],
     },
     signature: { fr: '— Service informatique', en: '— IT department' },
-    clue: 'demo-memo',
+    clue: 'memo-visit',
   },
   'monitor-sticky': {
     style: 'handwritten',
-    placeholder: true,
     title: { fr: 'Post-it sur l’écran', en: 'Sticky note on the screen' },
     paragraphs: {
       fr: ['session : archiviste', 'mdp : memoire06', '(ne pas oublier de changer !!)'],
       en: ['session: archiviste', 'pwd: memoire06', '(remember to change it!!)'],
     },
-    clue: 'demo-password',
+    clue: 'pc-password',
   },
   'drawer-2006': {
     style: 'typed',
-    placeholder: true,
-    title: { fr: 'Fiche de restauration — 2006', en: 'Restoration sheet — 2006' },
+    title: { fr: 'Fiche d’inventaire — 2006', en: 'Inventory card — 2006' },
     paragraphs: {
       fr: [
-        'FICHE DE RESTAURATION (exemple de démonstration)',
-        'Archive : site web 2006',
-        'Code de restauration : MNEMO-2006',
-        'À saisir dans la console de restauration du poste de l’archiviste.',
+        'FONDS 2006 — fiches papier',
+        'Registres numérisés : 1998 à 2004 (voir site web, rubrique Archives).',
+        'Originaux conservés au sous-sol, rayonnage C.',
       ],
       en: [
-        'RESTORATION SHEET (demonstration example)',
-        'Archive: 2006 website',
-        'Restoration code: MNEMO-2006',
-        'Enter it in the restoration console on the archivist’s workstation.',
+        '2006 COLLECTION — paper cards',
+        'Digitised registers: 1998 to 2004 (see website, Archives section).',
+        'Originals kept in the basement, shelf C.',
       ],
     },
-    clue: 'demo-code',
+    clue: null,
   },
   'trash-note': {
     style: 'handwritten',
     title: { fr: 'Papier froissé', en: 'Crumpled paper' },
     paragraphs: {
       fr: [
-        'Quelqu’un s’est connecté au serveur cette nuit. Adresse inconnue dans le journal d’accès.',
-        'J’ai tout noté dans C:\\journaux. Je préviens la direction demain.',
+        'Quelqu’un s’est connecté au serveur cette nuit avec le compte admin.',
+        'Il a modifié la page des archives. Je n’ai rien vu de changé à l’écran…',
       ],
       en: [
-        'Someone logged into the server last night. Unknown address in the access log.',
-        'I wrote everything down in C:\\journaux. I’ll warn management tomorrow.',
+        'Someone logged into the server last night with the admin account.',
+        'They modified the archives page. I couldn’t see anything different on screen…',
       ],
     },
-    clue: 'example-forensics',
+    clue: 'trash-intrusion',
   },
   'cork-cipher': {
     style: 'handwritten',
-    placeholder: true,
     title: { fr: 'Note épinglée', en: 'Pinned note' },
     paragraphs: {
-      fr: ['PQHPR', '(décalage : voir le calendrier)'],
-      en: ['PQHPR', '(shift: see the calendar)'],
+      fr: ['Webmaster : Karim', 'poste 214', '« tout est dans le code »'],
+      en: ['Webmaster: Karim', 'ext. 214', '“it’s all in the code”'],
     },
-    clue: 'example-crypto',
+    clue: null,
   },
   'calendar-2006': {
     style: 'print',
     title: { fr: 'Calendrier — Mars 2006', en: 'Calendar — March 2006' },
     paragraphs: {
-      fr: ['MARS 2006', 'Lun 13 : mise en ligne du site', 'Ven 3 entouré au stylo rouge : « +3 »', 'Mer 15 : visite du ministère'],
-      en: ['MARCH 2006', 'Mon 13: website launch', 'Fri 3 circled in red: “+3”', 'Wed 15: ministry visit'],
+      fr: ['MARS 2006', 'Ven 10 : installation du casier + terminal', 'Lun 13 : mise en ligne du site', 'Mar 14 : « archives modifiées ?? »', 'Mer 15 : visite du ministère'],
+      en: ['MARCH 2006', 'Fri 10: locker + terminal installed', 'Mon 13: website launch', 'Tue 14: “archives modified??”', 'Wed 15: ministry visit'],
     },
-    clue: 'example-crypto-key',
+    clue: null,
   },
   'shelf-book': {
     style: 'print',

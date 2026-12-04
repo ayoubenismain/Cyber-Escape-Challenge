@@ -5,6 +5,7 @@
  *
  * initial: state on a fresh session (saved state overrides it)
  * unlockWhen: { challenge } → door unlocks automatically when that challenge is solved
+ * requiresKey: inventory item id → door is unlocked manually by the player holding that key
  * lock: 'chains' adds the chain + padlock assembly while locked
  */
 export const DOORS = [
@@ -31,12 +32,13 @@ export const DOORS = [
     height: 2.45,
     initial: { locked: true, open: false },
     lock: 'chains',
-    unlockWhen: { challenge: 'demo-2006-web' },
+    unlockWhen: null,
+    requiresKey: 'key-room2', // unlocked manually with the key found in room 2006
     plaque: { fr: ['SALLE II', '2027 – 2045'], en: ['ROOM II', '2027 – 2045'] },
     label: { fr: 'Porte de la salle II', en: 'Door to room II' },
     lockedHint: {
-      fr: 'Chaînes et cadenas. Le protocole de quarantaine verrouille cette salle tant qu’une mémoire n’a pas été restaurée.',
-      en: 'Chains and a padlock. The quarantine protocol keeps this room locked until a memory is restored.',
+      fr: 'Cette porte nécessite une clé.',
+      en: 'This door requires a key.',
     },
   },
   {

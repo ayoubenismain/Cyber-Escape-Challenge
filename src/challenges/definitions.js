@@ -1,53 +1,63 @@
 /**
- * Challenge definitions.
+ * Challenge definitions (data only).
  *
- * ⚠️ PLACEHOLDERS ONLY. The real cybersecurity puzzles are not decided yet.
- * These entries exist to exercise the pipeline end-to-end:
- *   physical clue → virtual computer → answer submission → validation →
- *   effects (unlock door, restore memory, lifecycle events).
+ * content.flag
+ *   The flag a player can *discover* in the simulated world (here: an HTML
+ *   comment in the simulated archives.html source). It is intentionally
+ *   present in the client — it is part of the puzzle, not a secret.
+ *   It is read from here by the simulated website, so changing the flag is a
+ *   one-line edit.
  *
  * validation.mode
- *   'mock'   → validated locally against a SHA-256 hash. DEVELOPMENT ONLY —
- *              a hash in the client is not a secret; the production build must
- *              use 'remote' so the backend validates answers and issues rewards.
+ *   'mock'   → validated locally against content.flag (or validation.sha256).
+ *              DEVELOPMENT ONLY.
  *   'remote' → POSTed to the museum backend through the integration adapter.
+ *              In production the backend owns its own copy of the expected
+ *              flag, validates independently and is the only party allowed to
+ *              issue the Fragment reward (once per session + challenge).
  *
- * effects run client-side only for presentation (door animation, Mnémo line).
- * Fragment rewards are NEVER granted here: the backend decides.
+ * effects
+ *   Client-side presentation only (unlock the physical cabinet, Mnémo line).
+ *   No reward is ever granted by the client.
  */
 export const CHALLENGES = [
   {
-    id: 'demo-2006-web',
-    placeholder: true,
+    id: 'room2006-web',
     room: 'room-2006',
     category: 'web',
-    title: { fr: 'Archive 2006 — Mémoire du web (démo)', en: '2006 Archive — Web memory (demo)' },
+    title: { fr: 'Archive 2006 — Derrière le web visible', en: '2006 Archive — Behind the visible web' },
     brief: {
-      fr: 'DÉMONSTRATION : le site d’archives du musée a été corrompu. Retrouvez le code de restauration en croisant le site (code source) et les documents de la salle.',
-      en: 'DEMO: the museum’s archive website was corrupted. Find the restoration code by cross-checking the website (page source) and the room’s documents.',
+      fr: 'Une page web ne se résume pas à ce que le navigateur affiche.',
+      en: 'A web page is more than what the browser displays.',
     },
-    answerFormat: { fr: 'Format : XXXXX-0000', en: 'Format: XXXXX-0000' },
+    content: {
+      flag: 'MNEMO{behind_the_visible_web}',
+      page: 'http://www.musee-memoire.fr/archives.html',
+    },
+    answerFormat: { fr: 'MNEMO{…}', en: 'MNEMO{…}' },
     normalize: 'upper-trim',
-    validation: { mode: 'mock', sha256: 'e1a9c328958913624922b92c373a35b66a23cc1a8128c4b50551513c43c6456e' },
+    validation: { mode: 'mock' },
+    // Optional hints, only shown when the player explicitly asks Mnémo.
     hints: [
-      { fr: 'Les navigateurs de 2006 permettaient d’afficher le code source d’une page.', en: '2006 browsers let you view a page’s source.' },
-      { fr: 'Un commentaire HTML renvoie vers un meuble de la salle.', en: 'An HTML comment points to a piece of furniture in the room.' },
+      { fr: 'L’archiviste parle de ses fichiers personnels. Le dossier « Mes documents » de l’ordinateur mérite une visite.', en: 'The archivist mentions personal files. The computer’s “My Documents” folder is worth a visit.' },
+      { fr: 'Le rapport donne une adresse. Ouvrez-la dans le navigateur Horizon.', en: 'The report gives an address. Open it in the Horizon browser.' },
+      { fr: 'Ce que la page affiche n’est qu’une partie de ce qu’elle contient. Les navigateurs de 2006 savaient montrer le code source.', en: 'What the page shows is only part of what it contains. 2006 browsers could show the source code.' },
+      { fr: 'Le code se saisit sur le terminal de restauration fixé au mur, près du casier.', en: 'The code is entered on the restoration terminal on the wall, next to the locker.' },
     ],
     effects: [
-      { type: 'restoreMemory', memory: 'web-2006' },
-      { type: 'unlockDoor', door: 'left' },
-      { type: 'narrate', line: 'solved-demo' },
+      { type: 'unlockCabinet', cabinet: 'cabinet-2006' },
+      { type: 'narrate', line: 'flag-validated' },
     ],
   },
   {
     id: 'placeholder-room-3',
     placeholder: true,
-    room: 'room-2006',
+    room: 'room-3',
     category: 'tbd',
-    hidden: true, // not shown in the restoration console yet
+    hidden: true,
     title: { fr: 'Salle III (à définir)', en: 'Room III (to be defined)' },
     brief: { fr: 'À définir.', en: 'To be defined.' },
-    validation: { mode: 'mock', sha256: null },
+    validation: { mode: 'mock' },
     effects: [{ type: 'unlockDoor', door: 'right' }],
   },
 ];

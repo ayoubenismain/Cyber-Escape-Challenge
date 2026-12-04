@@ -12,7 +12,8 @@ const h = (html) => { const d = document.createElement('span'); d.innerHTML = ht
  * The same instance is shown on the 3D monitor overlay and in 2D mode.
  */
 export class VirtualOS {
-  constructor({ data, bus, state, audio, challenges, settings }) {
+  constructor({ data, bus, state, audio, challenges, settings, siteContext = {} }) {
+    this.siteContext = siteContext; // values injected into simulated pages (e.g. the Room 01 flag)
     this.data = data; this.bus = bus; this.state = state; this.audio = audio; this.challenges = challenges; this.settings = settings;
     this.id = data.id;
     const saved = state.computer(this.id);
@@ -34,6 +35,11 @@ export class VirtualOS {
   sound(n) { this.audio.play(n); }
   persist() { this.state.patchComputer(this.id, { files: this.fs.overrides }); }
   clue(id) { if (this.state.addClue(id)) this.bus.emit('pc:clue', { id }); }
+  /** Called by apps when a file's content is shown (notepad, `type`). */
+  fileOpened(path, node) {
+    if (node.clue) this.clue(node.clue);
+    this.bus.emit('pc:file', { path, clue: node.clue || null });
+  }
   clockString(full) {
     const base = new Date(this.data.date).getTime() + (performance.now() - this.bootStart);
     const d = new Date(base);

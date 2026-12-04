@@ -28,6 +28,9 @@ export class ChallengeService {
 
   get(id) { return this.defs.get(id); }
 
+  /** Discoverable in-world content of a challenge (e.g. the flag hidden in a page source). */
+  content(id) { return this.defs.get(id)?.content || {}; }
+
   list({ room, includeHidden = false } = {}) {
     return [...this.defs.values()].filter((c) => (!room || c.room === room) && (includeHidden || !c.hidden));
   }
@@ -51,8 +54,10 @@ export class ChallengeService {
         const res = await this.bridge.validateAnswer({ challengeId: id, answer });
         correct = !!res.correct;
       } else {
-        // DEVELOPMENT MOCK — see definitions.js
-        correct = !!def.validation.sha256 && (await sha256Hex(answer)) === def.validation.sha256;
+        // DEVELOPMENT MOCK — see definitions.js. Production uses 'remote'.
+        if (def.validation.sha256) correct = (await sha256Hex(answer)) === def.validation.sha256;
+        else if (def.content?.flag) correct = answer === normalize(def.content.flag, def.normalize);
+        else correct = false;
       }
       const before = this.state.isSolved(id);
       this.state.recordAttempt(id, correct);
@@ -77,7 +82,7 @@ export class ChallengeService {
   replaySolvedEffects() {
     for (const def of this.defs.values()) {
       if (!this.state.isSolved(def.id)) continue;
-      for (const fx of def.effects || []) if (fx.type === 'unlockDoor') this.bus.emit('challenge:effect', { challenge: def.id, ...fx, silent: true });
+      for (const fx of def.effects || []) if (fx.type === 'unlockDoor' || fx.type === 'unlockCabinet') this.bus.emit('challenge:effect', { challenge: def.id, ...fx, silent: true });
     }
   }
 }

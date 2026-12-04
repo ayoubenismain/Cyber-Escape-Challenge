@@ -2,7 +2,8 @@
  * Content of the fictional 2006 workstation ("Horizon XP" — an original,
  * fictional OS inspired by mid-2000s desktops; no proprietary assets).
  *
- * Everything here is mock content. Challenge material is marked PLACEHOLDER.
+ * Everything here is fictional. The Room 01 flag is injected from challenge data
+ * (see sites['…/archives.html'].html(ctx)).
  * File system nodes: { type: 'dir', children } | { type: 'file', content, size, modified, hidden, kind }
  */
 export const COMPUTER_2006 = {
@@ -10,7 +11,7 @@ export const COMPUTER_2006 = {
   osName: 'Horizon XP',
   edition: { fr: 'Édition Familiale', en: 'Home Edition' },
   user: 'archiviste',
-  // Placeholder login gate demonstrating a physical → digital clue (sticky note).
+  // Session password written on the sticky note stuck to the monitor (physical → digital).
   login: { required: true, password: 'memoire06', hint: { fr: 'Indice : regardez autour de l’écran.', en: 'Hint: look around the screen.' } },
   date: '2006-03-14T16:42:00',
   homepage: 'http://www.musee-memoire.fr/',
@@ -20,7 +21,6 @@ export const COMPUTER_2006 = {
     { id: 'browser', app: 'browser', label: { fr: 'Navigateur Horizon', en: 'Horizon Browser' }, icon: 'browser' },
     { id: 'notepad', app: 'notepad', label: { fr: 'Bloc-notes', en: 'Notepad' }, icon: 'notepad' },
     { id: 'terminal', app: 'terminal', label: { fr: 'Invite de commandes', en: 'Command prompt' }, icon: 'terminal' },
-    { id: 'restore', app: 'restore', label: { fr: 'Restauration Mnémo', en: 'Mnémo Restore' }, icon: 'restore' },
     { id: 'trash', app: 'explorer', args: { path: 'C:/Corbeille' }, label: { fr: 'Corbeille', en: 'Recycle Bin' }, icon: 'trash' },
   ],
   fs: {
@@ -32,25 +32,74 @@ export const COMPUTER_2006 = {
           archiviste: {
             type: 'dir',
             children: {
-              'rapport_mars_2006.txt': {
-                type: 'file', kind: 'text', modified: '2006-03-13 18:02', content:
-`Rapport d'activité — mars 2006
-
-- Numérisation des registres 1998-2004 : terminée.
-- Site web des archives : en ligne depuis le 13/03.
-- Reste à faire : nettoyer le code source avant la visite du 15/03.`,
-              },
-              'liste_courses.txt': { type: 'file', kind: 'text', modified: '2006-03-10 12:15', content: 'café\npiles AA\ndisquettes x10\nCD-R 700 Mo' },
-              Photos: {
+              Archives: {
                 type: 'dir',
                 children: {
-                  'inauguration.bmp': { type: 'file', kind: 'image', modified: '2006-02-02 10:20', image: 'inauguration' },
-                  'salle_serveur.bmp': { type: 'file', kind: 'image', modified: '2006-02-02 10:24', image: 'serveur' },
+                  'rapport_archiviste.txt': {
+                    type: 'file', kind: 'text', modified: '2006-03-14 16:31', clue: 'pc:report', content:
+`Rapport interne — 14/03/2006
+
+La page des archives fonctionne toujours, mais certaines
+informations ne sont plus visibles à l'écran.
+
+Le développeur m'a assuré qu'elles n'avaient pas été supprimées.
+Il m'a simplement dit :
+
+  "Une page web ne se résume pas à ce que le navigateur affiche."
+
+Adresse : http://www.musee-memoire.fr/archives.html
+
+— L'archiviste`,
+                  },
+                  'inventaire_2006.txt': {
+                    type: 'file', kind: 'text', modified: '2006-03-09 10:05', content:
+`INVENTAIRE — Salle I (2006)
+
+001  Écran cathodique 15"  ............  en service
+002  Unité centrale Horizon  ..........  en service
+003  Téléphone à clapet  ..............  vitrine
+004  Baladeur MP3 512 Mo  .............  vitrine
+005  Clé USB 128 Mo  ..................  vitrine
+006  Tour de CD-R (x50)  ..............  vitrine
+007  Classeur métallique 4 tiroirs  ...  archives papier
+008  Casier sécurisé + terminal  ......  installé le 10/03
+     (relié au système de restauration)`,
+                  },
                 },
               },
-              '~restauration.tmp': {
+              Personnel: {
+                type: 'dir',
+                children: {
+                  'notes.txt': {
+                    type: 'file', kind: 'text', modified: '2006-03-12 21:40', content:
+`- appeler le restaurateur pour la vitrine (vitre fêlée)
+- le site plaît beaucoup : 4000 visiteurs !
+- acheter un nouveau clavier, la touche E colle
+- penser à sauvegarder les photos de l'inauguration`,
+                  },
+                  'rappel.txt': {
+                    type: 'file', kind: 'text', modified: '2006-03-14 08:55', content:
+`RAPPELS
+
+* Changer le mot de passe de session (le post-it, c'est pas sérieux).
+* La clé de la salle II reste dans le casier sécurisé.
+  Le terminal de restauration ne l'ouvre qu'avec le code de l'archive.
+* Visite du ministère : mercredi 15, 10 h.`,
+                  },
+                  'liste_courses.txt': { type: 'file', kind: 'text', modified: '2006-03-10 12:15', content: 'café\npiles AA\ndisquettes x10\nCD-R 700 Mo' },
+                },
+              },
+              Images: {
+                type: 'dir',
+                children: {
+                  'musee_2006.jpg': { type: 'file', kind: 'image', modified: '2006-02-02 10:20', image: 'musee' },
+                  'inauguration.jpg': { type: 'file', kind: 'image', modified: '2006-02-02 10:22', image: 'inauguration' },
+                  'salle_serveur.jpg': { type: 'file', kind: 'image', modified: '2006-02-02 10:24', image: 'serveur' },
+                },
+              },
+              '~sauvegarde.tmp': {
                 type: 'file', kind: 'text', hidden: true, modified: '2006-03-14 16:40',
-                content: '[PLACEHOLDER — exemple de fichier caché pour une future énigme de forensique]\nsauvegarde incomplète…',
+                content: 'sauvegarde automatique interrompue…\n(fichier temporaire — peut être supprimé)',
               },
             },
           },
@@ -61,11 +110,10 @@ export const COMPUTER_2006 = {
         children: {
           'acces_serveur.log': {
             type: 'file', kind: 'text', modified: '2006-03-14 03:15', content:
-`[PLACEHOLDER — exemple de journal pour une future énigme de forensique]
-2006-03-13 22:01:12  192.168.0.12  archiviste  CONNEXION OK
+`2006-03-13 22:01:12  192.168.0.12  archiviste  CONNEXION OK
 2006-03-13 22:47:55  192.168.0.12  archiviste  DECONNEXION
-2006-03-14 03:12:08  10.66.6.13    admin       CONNEXION OK   <-- ??
-2006-03-14 03:12:41  10.66.6.13    admin       SUPPRESSION /archives/2006/*
+2006-03-14 03:12:08  10.66.6.13    admin       CONNEXION OK
+2006-03-14 03:12:41  10.66.6.13    admin       MODIFICATION /archives.html
 2006-03-14 03:13:02  10.66.6.13    admin       DECONNEXION`,
           },
         },
@@ -85,7 +133,7 @@ export const COMPUTER_2006 = {
       Corbeille: {
         type: 'dir',
         children: {
-          'ancien_site_brouillon.txt': { type: 'file', kind: 'text', modified: '2006-03-01 11:11', content: 'TODO :\n- page archives\n- formulaire contact\n- retirer le commentaire sur le classeur (!!)' },
+          'ancien_site_brouillon.txt': { type: 'file', kind: 'text', modified: '2006-03-01 11:11', content: 'TODO site :\n- page archives\n- formulaire contact\n- compteur de visites (script à corriger)' },
         },
       },
     },
@@ -109,18 +157,36 @@ export const COMPUTER_2006 = {
     },
     'http://www.musee-memoire.fr/archives.html': {
       title: 'Archives 2006',
-      placeholder: true,
-      html: `
+      // `ctx.flag` comes from src/challenges/definitions.js (content.flag).
+      html: (ctx) => `
 <div class="site site-museum">
-  <div class="site-banner"><span class="site-logo">⌛</span><div><h1>Archives 2006</h1><p>Fonds numérisés</p></div></div>
-  <div class="site-nav"><a data-href="http://www.musee-memoire.fr/">Accueil</a> | <a data-href="http://www.musee-memoire.fr/archives.html">Archives</a></div>
+  <div class="site-banner"><span class="site-logo">⌛</span><div><h1>Archives numériques</h1><p>Fonds numérisés du musée</p></div></div>
+  <div class="site-nav"><a data-href="http://www.musee-memoire.fr/">Accueil</a> | <a data-href="http://www.musee-memoire.fr/archives.html">Archives</a> | <a data-href="http://www.musee-memoire.fr/contact.html">Contact</a></div>
   <div class="site-body">
-    <h2>Fonds 2006</h2>
-    <p class="corrupt">Ar░hive ▒orrompue — d▓nnées i█accessibles. Code de restaur▒tion requis.</p>
-    <!-- [PLACEHOLDER DEMO] note dev : le code de restauration est rangé dans le classeur métallique, tiroir 2006. A RETIRER AVANT LA VISITE !! -->
-    <p>Utilisez la console <i>Restauration Mnémo</i> du poste pour réparer cette archive.</p>
+    <h2>Nos archives en ligne</h2>
+    <p>Retrouvez chaque mois les documents numérisés par notre équipe.</p>
+    <!-- TODO : ajouter les vignettes des photos (webmaster) -->
+
+    <div class="archive-entry">
+      <h3>Archives numériques — Janvier 2006</h3>
+      <p>Registres d'entrées 1998-2004 : numérisation terminée.</p>
+    </div>
+
+    <div class="archive-entry">
+      <h3>Archives numériques — Février 2006</h3>
+      <p>Inauguration de la salle informatique : 42 photographies.</p>
+    </div>
+
+    <div class="archive-entry">
+      <h3>Archives numériques — Mars 2006</h3>
+      <p>Cette archive a été partiellement restaurée.</p>
+
+      <!-- ${ctx.flag} -->
+    </div>
+
+    <p class="site-counter">Dernière mise à jour : 14/03/2006</p>
   </div>
-  <div class="site-foot">© 2006 Musée des Souvenirs</div>
+  <div class="site-foot">© 2006 Musée des Souvenirs — Optimisé pour Horizon Browser</div>
 </div>`,
     },
     'http://www.musee-memoire.fr/contact.html': {
