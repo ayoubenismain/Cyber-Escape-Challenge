@@ -103,11 +103,12 @@ export class InteractionManager {
 
   /** Trigger the current target (E key / interact button). */
   interact(ctx = { mode: '3d' }) {
-    if (!this.current) return false;
-    const p = this._promptFor(this.current);
+    const item = this.current;
+    if (!item) return false;
+    const p = this._promptFor(item);
     if (!p) return false;
-    this.current.action(ctx);
-    this.bus.emit('interaction:used', { id: this.current.id, kind: this.current.kind });
+    item.action(ctx); // may clear the current target (inspect / computer / terminal)
+    this.bus.emit('interaction:used', { id: item.id, kind: item.kind });
     return true;
   }
 

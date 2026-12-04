@@ -14,6 +14,7 @@ import {
   paperSheet, paperStack, book, deskLamp, mug, stickyNote, crumpledPaper, trashBin, corkboard, pin,
   wallSheet, floppyDisk, cdSpindle, flipPhone, mp3Player, usbKey,
 } from '../objects/Props.js';
+import { wallNote, restorationTerminal, securityCabinet, antiqueKey, conduit } from '../objects/MissionProps.js';
 import { createWorkstation } from '../objects/Computer.js';
 import { t, tr } from '../i18n/index.js';
 import { Ease } from '../core/Tween.js';
@@ -354,7 +355,7 @@ export class World {
       const n = stickyNote(lines, col); n.position.set(x, y, 0.02); n.rotation.z = (x > 0 ? 0.1 : -0.08); notes.add(n);
       const p = pin(); p.position.set(x, y + 0.03, 0.025); notes.add(p);
     }
-    const cipher = stickyNote(['PQHPR'], '#d2c27a'); cipher.position.set(0.28, 0.14, 0.02); cipher.rotation.z = 0.05; notes.add(cipher);
+    const cipher = stickyNote(['Karim', 'poste 214'], '#d2c27a'); cipher.position.set(0.28, 0.14, 0.02); cipher.rotation.z = 0.05; notes.add(cipher);
     const cpin = pin(0x2a4a6a); cpin.position.set(0.28, 0.17, 0.025); notes.add(cpin);
     this._doc('room-2006', 'cork-cipher', cipher);
     const cal = wallSheet(mats, ['  MARS 2006', '', ' L  M  M  J  V', '       1  2 (3)', ' 6  7  8  9 10', '13 14 15 16 17'], { w: 0.32, h: 0.44 });
@@ -365,6 +366,21 @@ export class World {
     const vit = displayCabinet(mats, { w: 1.0, d: 0.5, baseH: 0.85, caseH: 0.35, items: arts });
     placeStatic(sb, g, vit, 2.75, 0, -17.9, -Math.PI / 2);
     collision.addRect(2.75, -17.9, 0.55, 1.05);
+
+    // ---- Room 01 mission: wall note, restoration terminal, secure locker, key
+    const note = wallNote(mats);
+    note.position.set(0.32, 1.52, -23.985); note.rotation.z = 0.025; g.add(note);
+    this._doc('room-2006', 'wall-note', note, 2.4);
+    const cab = securityCabinet(mats);
+    cab.group.position.set(2.82, 0, -23.75); g.add(cab.group);
+    collision.addRect(2.82, -23.68, 0.78, 0.56);
+    const term = restorationTerminal(mats);
+    term.group.position.set(2.82, 1.46, -24 + 0.002); g.add(term.group);
+    g.add(conduit(mats, new THREE.Vector3(2.92, 1.28, -23.96), new THREE.Vector3(2.98, 1.05, -23.93), 0.03));
+    const key = antiqueKey(mats);
+    key.position.copy(cab.keyAnchor.position); key.rotation.y = 0.35; cab.group.add(key);
+    const nook = new THREE.PointLight(0xffd6a0, 1.1, 3.2, 1.8); nook.position.set(2.2, 2.3, -23.1); g.add(nook);
+    this.mission2006 = { note, cabinet: cab, terminal: term, key };
 
     // lights
     const ceil = new THREE.PointLight(0xd9c9a8, 2.2, 7, 1.8); ceil.position.set(0.3, 3.05, -20.3); g.add(ceil);
@@ -396,7 +412,7 @@ export class World {
     const doc = DOCUMENTS[docId];
     this.interactions.register({
       id: 'doc:' + docId, room, kind: 'document', object, range,
-      prompt: () => ({ action: t('act.read'), name: tr(doc.title) }),
+      prompt: () => (doc.prompt ? { action: tr(doc.prompt), name: '' } : { action: t('act.read'), name: tr(doc.title) }),
       action: (ctx) => this.game.inspectDocument(docId, object, ctx),
       describe2D: () => ({ name: tr(doc.title), status: this.game.state.get('inspected').includes('doc:' + docId) ? t('2d.read') : '' }),
     });

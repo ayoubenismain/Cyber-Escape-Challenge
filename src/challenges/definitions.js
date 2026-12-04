@@ -37,13 +37,18 @@ export const CHALLENGES = [
     answerFormat: { fr: 'MNEMO{…}', en: 'MNEMO{…}' },
     normalize: 'upper-trim',
     validation: { mode: 'mock' },
-    // Optional hints, only shown when the player explicitly asks Mnémo.
-    hints: [
-      { fr: 'L’archiviste parle de ses fichiers personnels. Le dossier « Mes documents » de l’ordinateur mérite une visite.', en: 'The archivist mentions personal files. The computer’s “My Documents” folder is worth a visit.' },
-      { fr: 'Le rapport donne une adresse. Ouvrez-la dans le navigateur Horizon.', en: 'The report gives an address. Open it in the Horizon browser.' },
-      { fr: 'Ce que la page affiche n’est qu’une partie de ce qu’elle contient. Les navigateurs de 2006 savaient montrer le code source.', en: 'What the page shows is only part of what it contains. 2006 browsers could show the source code.' },
-      { fr: 'Le code se saisit sur le terminal de restauration fixé au mur, près du casier.', en: 'The code is entered on the restoration terminal on the wall, next to the locker.' },
-    ],
+    // Optional hints keyed by mission stage — only shown when the player asks Mnémo.
+    hints: {
+      note: { fr: 'Quelqu’un a laissé un mot dans cette salle. Regardez les murs.', en: 'Someone left a note in this room. Look at the walls.' },
+      files: { fr: 'L’archiviste parle de ses fichiers personnels : allumez l’ordinateur et ouvrez « Mes documents ».', en: 'The archivist mentions personal files: power on the computer and open “My Documents”.' },
+      web: { fr: 'Le rapport donne une adresse. Ouvrez-la dans le navigateur Horizon.', en: 'The report gives an address. Open it in the Horizon browser.' },
+      source: { fr: 'Ce que la page affiche n’est qu’une partie de ce qu’elle contient. Un clic droit sur la page peut aider.', en: 'What the page shows is only part of what it contains. Right-clicking the page may help.' },
+      terminal: { fr: 'Le code se saisit sur un appareil fixé au mur de la salle, près d’un casier.', en: 'The code is entered on a device mounted on the room’s wall, next to a locker.' },
+      cabinet: { fr: 'Le casier est déverrouillé. Ouvrez-le.', en: 'The locker is unlocked. Open it.' },
+      key: { fr: 'Quelque chose repose sur le coussin, dans le casier.', en: 'Something rests on the cushion inside the locker.' },
+      door: { fr: 'L’étiquette dit « SALLE II ». Retournez au Hall du Temps : porte de gauche.', en: 'The tag says “SALLE II”. Go back to the Hall of Time: the left door.' },
+      enter: { fr: 'La porte de la salle II est ouverte. Entrez.', en: 'The door to room II is open. Walk in.' },
+    },
     effects: [
       { type: 'unlockCabinet', cabinet: 'cabinet-2006' },
       { type: 'narrate', line: 'flag-validated' },

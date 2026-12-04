@@ -3,7 +3,7 @@ import { t, tr } from '../i18n/index.js';
 import { ROOMS } from '../data/story.js';
 import { DOORS } from '../data/doors.js';
 
-const KIND_ICON = { door: 'door', document: 'doc', computer: 'computer', power: 'power', drawer: 'drawer' };
+const KIND_ICON = { door: 'door', document: 'doc', computer: 'computer', power: 'power', drawer: 'drawer', terminal: 'terminal', cabinet: 'drawer', item: 'key' };
 
 /**
  * Accessible 2D mode: a fully keyboard/screen-reader navigable version of the
@@ -16,16 +16,31 @@ export class Mode2D {
     this.room = 'hall';
     this.live = el('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
     this.main = el('div', { class: 'm2d-main' });
+    this.hintEl = el('p', { class: 'm2d-hint', hidden: true });
     this.el = el('div', { class: 'mode2d', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'm2d-title', hidden: true },
       el('header', { class: 'm2d-head' },
         el('h2', { id: 'm2d-title' }, icon('map'), el('span', {}, t('2d.title'))),
-        el('button', { class: 'menu-btn small', type: 'button', onclick: () => bus.emit('mode2d:exit') }, icon('back'), el('span', {}, t('2d.back3d')))),
-      this.main, this.live);
+        el('div', { class: 'm2d-tools' },
+          el('button', { class: 'menu-btn small', type: 'button', onclick: () => bus.emit('ui:journal') }, icon('journal'), el('span', {}, t('hud.journal'))),
+          el('button', { class: 'menu-btn small', type: 'button', onclick: () => bus.emit('ui:hint') }, icon('hint'), el('span', {}, t('hint.ask'))),
+          el('button', { class: 'menu-btn small', type: 'button', onclick: () => bus.emit('mode2d:exit') }, icon('back'), el('span', {}, t('2d.back3d'))))),
+      this.hintEl, this.main, this.live);
     root.append(this.el);
-    for (const evt of ['state:changed', 'door:opened', 'door:unlocked', 'challenge:solved']) bus.on(evt, () => { if (this.isOpen) this.render(); });
+    for (const evt of ['state:changed', 'door:opened', 'door:unlocked', 'challenge:solved']) bus.on(evt, () => { if (this.isOpen) this._queueRender(); });
   }
 
   get isOpen() { return !this.el.hidden; }
+
+  /** Re-render without stealing focus from the button the user just pressed. */
+  _queueRender() {
+    if (this._rq) return;
+    this._rq = requestAnimationFrame(() => {
+      this._rq = 0;
+      const focusKey = document.activeElement?.dataset?.key;
+      this.render();
+      if (focusKey) this.main.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+    });
+  }
 
   open(room) {
     this.room = room || this.state.get('room') || 'hall';
@@ -38,10 +53,18 @@ export class Mode2D {
 
   close() { this.el.hidden = true; this._release?.(); }
 
+  /** Visible Mnémo hint (the 3D subtitle is hidden behind this overlay). */
+  showHint(line) {
+    this.hintEl.replaceChildren(el('b', {}, 'Mnémo'), ' ', line);
+    this.hintEl.hidden = false;
+    this.announce('Mnémo : ' + line);
+  }
+
   announce(msg) { this.live.textContent = ''; setTimeout(() => { this.live.textContent = msg; }, 30); }
 
   go(room) {
     this.room = room;
+    this.hintEl.hidden = true;
     this.state.setRoom(room);
     this.bus.emit('mode2d:room', { room });
     this.render();
@@ -61,7 +84,7 @@ export class Mode2D {
         items.length ? el('ul', { class: 'm2d-list' }, ...items.map((i) => {
           const d = i.describe2D?.() || { name: i.id };
           const p = i.prompt?.();
-          return el('li', {}, el('button', { class: 'm2d-item', type: 'button', onclick: () => this.interactions.trigger(i.id, { mode: '2d' }) },
+          return el('li', {}, el('button', { class: 'm2d-item', type: 'button', 'data-key': i.id, onclick: () => this.interactions.trigger(i.id, { mode: '2d' }) },
             icon(KIND_ICON[i.kind] || 'eye'),
             el('span', { class: 'm2d-name' }, d.name),
             p ? el('span', { class: 'm2d-action' }, p.action) : null,
@@ -69,13 +92,18 @@ export class Mode2D {
         })) : el('p', { class: 'muted' }, t('2d.nothing'))),
       el('section', {}, el('h4', {}, t('2d.exits')),
         el('ul', { class: 'm2d-list' }, ...exits.map((x) => el('li', {}, el('button', {
-          class: 'm2d-item' + (x.locked ? ' locked' : ''), type: 'button',
+          class: 'm2d-item' + (x.locked ? ' locked' : ''), type: 'button', 'data-key': 'exit:' + x.to,
           onclick: () => {
-            if (x.locked) { this.interactions.trigger('door:' + x.doorId, { mode: '2d' }); this.announce(t('door.locked') + ' — ' + x.hint); return; }
+            if (x.locked) {
+              this.interactions.trigger('door:' + x.doorId, { mode: '2d' });
+              this.announce(x.canUnlock ? t('2d.unlocking') : t('door.locked') + ' — ' + x.hint);
+              return;
+            }
             if (x.doorId && !this.doors.get(x.doorId)?.open) { this.doors.open(x.doorId).then(() => this.go(x.to)); return; }
             this.go(x.to);
           },
-        }, icon(x.locked ? 'lock' : 'door'), el('span', { class: 'm2d-name' }, x.name), el('span', { class: 'm2d-status' }, x.locked ? t('door.locked') : t('2d.go'))))))),
+        }, icon(x.canUnlock ? 'key' : x.locked ? 'lock' : 'door'), el('span', { class: 'm2d-name' }, x.name),
+          el('span', { class: 'm2d-status' }, x.canUnlock ? t('act.unlockDoor') : x.locked ? t('door.locked') : t('2d.go'))))))),
     );
   }
 
@@ -85,7 +113,9 @@ export class Mode2D {
     for (const d of DOORS) {
       const st = this.doors.get(d.id);
       const locked = st ? st.locked : d.initial.locked;
-      if (d.room === this.room && d.to) out.push({ doorId: d.id, to: d.to, name: name(d.to), locked, hint: tr(d.lockedHint) });
+      const canUnlock = locked && !!d.requiresKey && this.state.hasItem(d.requiresKey) && !st?.animating;
+      const hint = d.requiresKey ? t('door.needsKey') : tr(d.lockedHint);
+      if (d.room === this.room && d.to) out.push({ doorId: d.id, to: d.to, name: name(d.to), locked, canUnlock, hint });
       if (d.to === this.room) out.push({ doorId: null, to: d.room, name: name(d.room), locked: false });
     }
     return out;

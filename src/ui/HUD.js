@@ -11,12 +11,13 @@ export class HUD {
     this.prompt = el('div', { class: 'prompt', role: 'status', 'aria-live': 'polite' });
     this.objective = el('div', { class: 'objective' }, el('span', { class: 'objective-label' }), el('span', { class: 'objective-text' }));
     this.journalBtn = el('button', { class: 'hud-chip journal-chip', type: 'button', 'aria-label': t('hud.journal'), onclick: () => bus.emit('ui:journal') }, icon('journal'), el('span', { class: 'count' }, '0'));
+    this.invBtn = el('button', { class: 'hud-chip inv-chip', type: 'button', hidden: true, onclick: () => bus.emit('ui:journal') }, icon('key'));
     this.pauseBtn = el('button', { class: 'hud-chip pause-chip', type: 'button', 'aria-label': t('pause.title'), onclick: () => bus.emit('ui:pause') }, icon('pause'));
     this.toasts = el('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     this.subs = el('div', { class: 'subtitles', 'aria-live': 'polite' });
     this.fps = el('div', { class: 'fps' });
     this.hint = el('div', { class: 'controls-hint' });
-    this.el.append(this.cross, this.prompt, this.objective, el('div', { class: 'hud-top-right' }, this.journalBtn, this.pauseBtn), this.toasts, this.subs, this.fps, this.hint);
+    this.el.append(this.cross, this.prompt, this.objective, el('div', { class: 'hud-top-right' }, this.invBtn, this.journalBtn, this.pauseBtn), this.toasts, this.subs, this.fps, this.hint);
     root.append(this.el);
     this.hide();
 
@@ -46,6 +47,9 @@ export class HUD {
     this.journalBtn.querySelector('.count').textContent = String(this.state.get('clues').length);
     this.journalBtn.setAttribute('aria-label', `${t('hud.journal')} (${this.state.get('clues').length})`);
     this.pauseBtn.setAttribute('aria-label', t('pause.title'));
+    const inv = this.state.get('inventory') || [];
+    this.invBtn.hidden = !inv.length;
+    this.invBtn.setAttribute('aria-label', `${t('inv.title')} (${inv.length})`);
   }
 
   setPrompt(p) {

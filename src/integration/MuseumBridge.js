@@ -18,7 +18,8 @@
 
 export const LIFECYCLE = [
   'challenge_started', 'room_entered', 'object_inspected', 'computer_activated',
-  'puzzle_completed', 'door_unlocked', 'memory_restored', 'mission_completed', 'return_to_museum',
+  'puzzle_completed', 'flag_validated', 'cabinet_unlocked', 'key_collected', 'door_unlocked', 'room_completed',
+  'memory_restored', 'mission_completed', 'return_to_museum',
 ];
 
 function readConfig() {

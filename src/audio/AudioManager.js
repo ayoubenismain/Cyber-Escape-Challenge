@@ -183,6 +183,39 @@ export class AudioManager {
     this._noise(out, t + 1.1, 0.25, { freq: 300, gain: 0.25 }); // chains hit the floor
   }
 
+  /** Solenoid bolt retracting inside the locker. */
+  _latch(t) {
+    const out = this._out('interaction', 0.35);
+    this._tone(out, t, 120, 0.12, { gain: 0.12, type: 'square' });
+    this._click(out, t + 0.02, 0.45, 1400);
+    this._noise(out, t + 0.03, 0.12, { type: 'bandpass', freq: 700, q: 4, gain: 0.18 });
+    this._click(out, t + 0.22, 0.35, 2400);
+    this._tone(out, t + 0.22, 880, 0.12, { gain: 0.04 });
+  }
+
+  /** Small iron key lifted from velvet: soft scrape + metallic ring. */
+  _pickup(t) {
+    const out = this._out('interaction', 0.3);
+    this._noise(out, t, 0.12, { type: 'bandpass', freq: 2600, q: 3, gain: 0.08 });
+    for (const [f, d] of [[2350, 0.9], [3120, 0.6], [4480, 0.4]]) this._tone(out, t + 0.05, f, d, { gain: 0.025 });
+  }
+
+  /** Key inserted then turned in an old padlock. */
+  _keyTurn(t) {
+    const out = this._out('interaction', 0.35);
+    this._noise(out, t, 0.35, { type: 'bandpass', freq: 3200, q: 2, gain: 0.07, attack: 0.05 });
+    this._click(out, t + 0.45, 0.35, 1800);
+    this._click(out, t + 0.62, 0.45, 1300);
+    this._tone(out, t + 0.62, 210, 0.12, { gain: 0.08 });
+  }
+
+  /** Keypad press on the restoration terminal. */
+  _termKey(t) {
+    const out = this._out('interaction', 0.12);
+    this._click(out, t, 0.18, 2800);
+    this._tone(out, t, 1950, 0.05, { gain: 0.03, type: 'square' });
+  }
+
   _paper(t) {
     const out = this._out('interaction', 0.15);
     for (let i = 0; i < 4; i++) this._noise(out, t + i * 0.05 + Math.random() * 0.03, 0.08 + Math.random() * 0.08, { type: 'highpass', freq: 2200 + Math.random() * 2000, gain: 0.08 + Math.random() * 0.06, attack: 0.01 });

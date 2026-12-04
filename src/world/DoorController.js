@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DOORS } from '../data/doors.js';
 import { createDoorway } from '../objects/Door.js';
 import { createChainLock } from '../objects/ChainLock.js';
+import { antiqueKey } from '../objects/MissionProps.js';
 import { plaque } from '../objects/Furniture.js';
 import { Ease } from '../core/Tween.js';
 import { tr, t } from '../i18n/index.js';
@@ -17,6 +18,8 @@ export class DoorController {
     this.bus = bus; this.state = state; this.collision = collision; this.tweener = tweener;
     this.audio = audio; this.mats = mats; this.interactions = interactions;
     this.doors = new Map();
+    /** Optional { canUseKeyOn(cfg), onKeyUsed(id) } — set by the game for `requiresKey` doors. */
+    this.keyHandler = null;
     bus.on('challenge:effect', (fx) => {
       if (fx.type === 'unlockDoor') this.unlock(fx.door, { silent: fx.silent, autoOpen: !fx.silent });
     });
@@ -75,6 +78,7 @@ export class DoorController {
         range: 2.6,
         prompt: () => {
           if (door.animating) return null;
+          if (door.locked && this.keyHandler?.canUseKeyOn(cfg)) return { action: t('act.unlockDoor'), name: '' };
           if (door.locked) return { action: t('act.examine'), name: tr(cfg.label), locked: true };
           if (door.open) return null;
           return { action: t('act.open'), name: tr(cfg.label) };
@@ -96,12 +100,38 @@ export class DoorController {
     const d = this.doors.get(id);
     if (!d || d.animating) return;
     if (d.locked) {
+      if (this.keyHandler?.canUseKeyOn(d.cfg)) { this.unlockWithKey(id); return; }
       this.audio.play('doorLocked');
       this._rattle(d);
-      this.bus.emit('door:locked', { id, hint: tr(d.cfg.lockedHint) || t('door.lockedGeneric') });
+      this.bus.emit('door:locked', { id, hint: d.cfg.requiresKey ? t('door.needsKey') : (tr(d.cfg.lockedHint) || t('door.lockedGeneric')) });
       return;
     }
     if (!d.open) this.open(id);
+  }
+
+  /** Player uses the matching key: insert + turn it in the padlock, then release the chains and open. */
+  async unlockWithKey(id, { reducedMotion = false } = {}) {
+    const d = this.doors.get(id);
+    if (!d || !d.locked || d.animating) return;
+    d.animating = true;
+    this.bus.emit('door:key-used', { id, item: d.cfg.requiresKey });
+    this.keyHandler?.onKeyUsed?.(id);
+    if (d.lock && !reducedMotion) {
+      const pad = d.lock.padlock;
+      const holder = new THREE.Group();
+      holder.position.copy(pad.position).add(new THREE.Vector3(0, -0.02, 0.16));
+      const key = antiqueKey(this.mats, { tag: '' });
+      key.remove(key.userData.proxy);
+      key.rotation.y = Math.PI / 2; key.position.x = 0; key.scale.setScalar(0.8);
+      holder.add(key); pad.parent.add(holder);
+      this.audio.play('keyTurn');
+      await this.tweener.add({ duration: 0.45, ease: Ease.outQuad, onUpdate: (k) => { holder.position.z = pad.position.z + 0.16 - k * 0.1; } });
+      await this.tweener.add({ duration: 0.35, ease: Ease.inOutQuad, onUpdate: (k) => { holder.rotation.z = k * Math.PI / 2; } });
+      await this.tweener.wait(0.15);
+      pad.parent.remove(holder);
+    }
+    d.animating = false;
+    await this.unlock(id, { autoOpen: true });
   }
 
   _rattle(d) {

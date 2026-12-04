@@ -86,6 +86,7 @@ export class PauseMenu extends Panel {
       b(t('pause.resume'), 'resume', 'pause:resume'),
       b(t('pause.settings'), 'gear', 'ui:settings'),
       b(t('pause.journal'), 'journal', 'ui:journal'),
+      b(t('hint.ask'), 'hint', 'ui:hint'),
       b(t('pause.mode2d'), 'map', 'ui:mode2d'),
       b(t('pause.restart'), 'flip', 'pause:restart'),
       canReturn ? b(t('pause.museum'), 'back', 'pause:museum') : null,

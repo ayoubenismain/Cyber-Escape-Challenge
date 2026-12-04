@@ -27,6 +27,8 @@ import { VirtualOS } from '../computer/OS.js';
 import { ScreenTexture } from '../computer/ScreenTexture.js';
 import { ComputerMode } from '../computer/ComputerMode.js';
 import { COMPUTER_2006 } from '../data/computer2006.js';
+import { Room2006Mission } from '../challenges/Room2006Mission.js';
+import { RestorationTerminalPanel } from '../ui/RestorationTerminal.js';
 import { NARRATION, OBJECTIVES } from '../data/story.js';
 import { DOCUMENTS } from '../data/documents.js';
 
@@ -122,6 +124,8 @@ export class Game {
     this.loading.progress(0.95, t('loading.ready'));
 
     this._buildUI(hasSave);
+    this.mission = new Room2006Mission(this);
+    this.doors.keyHandler = this.mission;
     this._bindInput();
     this._bindEvents();
     this._onResize = () => this.resize();
@@ -154,11 +158,15 @@ export class Game {
   ensureWing() {
     if (this.world.rooms['room-2006']) return;
     this.world.buildWing2006();
-    this.os = new VirtualOS({ data: COMPUTER_2006, bus: this.bus, state: this.state, audio: this.audio, challenges: this.challenges, settings: this.settings });
+    this.os = new VirtualOS({
+      data: COMPUTER_2006, bus: this.bus, state: this.state, audio: this.audio, challenges: this.challenges, settings: this.settings,
+      siteContext: { flag: this.challenges.content('room2006-web').flag },
+    });
     this.screenTex = new ScreenTexture(this.world.workstation, this.os);
     this.computerMode = new ComputerMode({ root: this.ui, camera: this.camera, renderer: this.renderer, tweener: this.tweener, os: this.os, ws: this.world.workstation, settings: this.settings, bus: this.bus });
     const saved = this.state.computer(COMPUTER_2006.id);
     if (saved.powered) { this.os.resume(saved); this.screenTex.applyOn(); this.screenTex.update(0, true); }
+    this.mission.install(this.world);
     this.challenges.replaySolvedEffects();
     this.renderer.compile(this.scene, this.camera);
   }
@@ -195,6 +203,13 @@ export class Game {
     this.journal = new Panel(this.ui, { cls: 'journal', title: t('journal.title') });
     this.completion = new CompletionPanel(this.ui, this.bus, { canReturn });
     this.inspector = new Inspector(this.ui, this.bus);
+    this.terminalPanel = new RestorationTerminalPanel(this.ui, {
+      submit: (answer) => this.challenges.submit('room2006-web', answer),
+      isUnlocked: () => !!this.state.mission('room-2006').flagValidated,
+      audio: this.audio,
+      onStatus: (st) => this.world.mission2006?.terminal.setStatus(st),
+    });
+    this.terminalPanel.onClose = () => this.bus.emit('inspect:closed', { id: 'terminal' });
     this.touch = new TouchControls({ root: this.ui, bus: this.bus, controller: this.controller, onTap: (x, y) => this._tap(x, y) });
     this.mode2d = new Mode2D({ root: this.ui, bus: this.bus, state: this.state, interactions: this.interactions, doors: this.doors });
     this.debugEl = el('pre', { class: 'debug-log', hidden: !this.bridge.config.debug });
@@ -256,13 +271,14 @@ export class Game {
     b.on('ui:pause', () => this.pause());
     b.on('ui:mode2d', () => this.enter2D());
     b.on('mode2d:exit', () => this.exit2D());
+    b.on('mode2d:room', ({ room }) => this._onRoomChange(room)); // same lifecycle + narration as 3D
     b.on('pause:resume', () => this.resume());
     b.on('pause:closed', () => { if (this.mode === 'paused' && !this.settingsPanel.isOpen && !this.journal.isOpen) this.resume(); });
     b.on('pause:restart', () => { this.state.reset(); location.reload(); });
     b.on('pause:quit', () => { this.state.setPlayer(this.controller.getPose()); location.reload(); });
     b.on('pause:museum', () => this.bridge.returnToMuseum());
     b.on('bridge:no-return', () => this.hud.toast(t('toast.noReturn')));
-    b.on('inspect:closed', () => this._endInspect());
+    b.on('inspect:closed', (e) => this._endInspect(e));
     b.on('player:step', ({ run }) => this.audio.play('footstep', { run }));
     b.on('ui:language', () => {
       if (this.mode !== 'menu') this.state.setPlayer(this.controller.getPose());
@@ -278,17 +294,16 @@ export class Game {
       this.hud.toast(hint, { kind: 'locked', iconName: 'lock', duration: 5200 });
       this.narrate('locked', { once: true });
     });
-    b.on('door:opened', ({ id }) => {
+    b.on('door:unlocked', ({ id }) => {
       this.bridge.emit('door_unlocked', { doorId: id });
-      if (id === 'left' && this.state.isSolved('demo-2006-web') && !this.state.get('completed')) this._complete();
+      this.hud.toast(t('toast.doorUnlocked'), { kind: 'success', iconName: 'unlock' });
+      this.mode2d.announce(t('toast.doorUnlocked'));
     });
-    b.on('door:unlocked', ({ id }) => this.hud.toast(t('toast.doorUnlocked'), { kind: 'success', iconName: 'unlock' }));
     b.on('challenge:effect', (fx) => {
       if (fx.silent) return;
       if (fx.type === 'restoreMemory') { this.bridge.emit('memory_restored', { memory: fx.memory }); this.hud.toast(t('toast.memoryRestored'), { kind: 'success', iconName: 'hourglass', duration: 5000 }); }
       if (fx.type === 'narrate') this.narrate(fx.line);
     });
-    b.on('challenge:solved', ({ id }) => { if (id === 'demo-2006-web') this.setObjective('restored'); });
     b.on('clue:discovered', ({ id }) => {
       if (id.startsWith('pc:')) this.hud.toast(t('toast.clue') + ' — ' + t('journal.' + id), { iconName: 'journal' });
     });
@@ -296,7 +311,11 @@ export class Game {
     b.on('pc:request-exit', () => this.exitComputer());
     b.on('pc:request-power-off', () => { if (this.os.phase !== 'off') this.togglePower(); });
     b.on('pc:toggle-power', () => this.togglePower());
-    b.on('pc:desktop', () => { this.narrate('booted', { once: true }); this.setObjective('investigate'); });
+    b.on('pc:desktop', () => this.narrate('booted', { once: true }));
+    b.on('interaction:prompt', (p) => { if (p?.id === 'doc:wall-note') this.mission.notePointed(); });
+    b.on('ui:hint', () => this.showHint());
+    b.on('ui:inventory-item', ({ id }) => this.inspector.openItem(id));
+    b.on('state:changed', ({ kind }) => { if (kind === 'inventory' || kind === 'mission') this.hud.refresh(); });
     b.on('bridge:event', (evt) => {
       if (!this.debugEl.hidden) this.debugEl.textContent = this.bridge.log.slice(-8).map((e) => `${e.at.slice(11, 19)} ${e.type} ${JSON.stringify(e.payload)}`).join('\n');
     });
@@ -402,7 +421,10 @@ export class Game {
   }
 
   openJournal() {
-    renderJournal(this.journal, this.state, (id) => { this.journal.close(); this.inspector.open(id); });
+    renderJournal(this.journal, this.state, (id) => { this.journal.close(); this.inspector.open(id); }, {
+      onItem: (id, opts) => { this.journal.close(); this.inspector.openItem(id, opts); },
+      onHint: () => { this.journal.close(); this.showHint(); },
+    });
     if (this.mode === 'explore') { this._unlockPointer(); this.controller.enabled = false; this.journal.onClose = () => { if (this.mode === 'explore') { this.controller.enabled = true; if (!this.settings.isTouch) this._lockPointer(); } }; }
     else this.journal.onClose = null;
     this.journal.open();
@@ -429,7 +451,6 @@ export class Game {
     const first = this.state.markInspected('doc:' + docId);
     if (doc.clue && this.state.addClue(doc.clue)) this.hud.toast(t('toast.journalAdded'), { iconName: 'journal', duration: 2600 });
     if (first) this.bridge.emit('object_inspected', { objectId: docId });
-    if (this.state.get('objective') === 'explore') this.setObjective('find-computer');
     if (ctx.mode === '2d' || this.mode !== 'explore') { this.inspector.open(docId); this._inspectFrom = ctx.mode === '2d' ? '2d' : this.mode; return; }
     this.mode = 'inspect';
     this._inspectFrom = 'explore';
@@ -450,8 +471,40 @@ export class Game {
     this.inspector.open(docId);
   }
 
-  async _endInspect() {
-    this.audio.play('paper');
+  /** Physical restoration terminal: lean towards the device, then show its close-up interface. */
+  async openTerminal(object, ctx = { mode: '3d' }) {
+    this.audio.play('termKey');
+    if (ctx.mode === '2d' || this.mode !== 'explore') { this._inspectFrom = ctx.mode === '2d' ? '2d' : this.mode; this.terminalPanel.open(); return; }
+    this.mode = 'inspect';
+    this._inspectFrom = 'explore';
+    this.controller.enabled = false;
+    this.interactions.clearTarget();
+    this.touch.hide();
+    this._unlockPointer();
+    this.hud.setMode('inspect');
+    const target = new THREE.Vector3(); object.getWorldPosition(target);
+    const from = this.camera.position.clone(), fromQ = this.camera.quaternion.clone();
+    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(object.getWorldQuaternion(new THREE.Quaternion()));
+    const to = target.clone().addScaledVector(normal, 0.62); to.y = Math.max(1.35, target.y - 0.02);
+    const toQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(to, target, new THREE.Vector3(0, 1, 0)));
+    this._inspectReturn = { from, fromQ };
+    if (!this.settings.get('reducedMotion')) await this.tweener.add({ duration: 0.7, ease: Ease.inOutQuad, onUpdate: (k) => { this.camera.position.lerpVectors(from, to, k); this.camera.quaternion.slerpQuaternions(fromQ, toQ, k); } });
+    this.terminalPanel.open();
+  }
+
+  /** Optional, on-request contextual hint from Mnémo (never pushed automatically). */
+  showHint() {
+    const room = this.state.get('room');
+    const text = (room === 'room-2006' || this.state.get('inventory').length || this.state.mission('room-2006').visited) ? this.mission.hint() : null;
+    const line = text || t('hint.none');
+    this.state.markMission('room-2006', 'hintsUsed', (this.state.mission('room-2006').hintsUsed || 0) + 1);
+    this.hud.subtitle([{ speaker: 'Mnémo', text: line }], (l) => this.audio.play('mnemo', { length: l.text.length / 40 }));
+    if (this.mode2d.isOpen) this.mode2d.showHint(line);
+    if (this.pauseMenu.isOpen) this.pauseMenu.close();
+  }
+
+  async _endInspect({ id } = {}) {
+    if (id !== 'terminal' && id !== 'item') this.audio.play('paper');
     if (this._inspectFrom !== 'explore' || this.mode !== 'inspect') return;
     const r = this._inspectReturn;
     if (r && !this.settings.get('reducedMotion')) {
@@ -475,7 +528,6 @@ export class Game {
       this.screenTex.applyOn();
       os.powerOn();
       this.bridge.emit('computer_activated', { computerId: os.id });
-      if (['explore', 'find-computer', 'power'].includes(this.state.get('objective'))) this.setObjective('investigate');
       this.hud.toast(t('toast.pcOn'), { iconName: 'power', duration: 2400 });
     } else {
       os.powerOff();
@@ -516,7 +568,8 @@ export class Game {
     this._unlockPointer();
     this.touch.hide();
     this.hud.hide();
-    const room = this.world.roomAt(this.controller.pos.x, this.controller.pos.z);
+    // The saved room is kept current by both 3D movement and 2D navigation.
+    const room = this.state.get('room') || this.world.roomAt(this.controller.pos.x, this.controller.pos.z);
     this.mode2d.open(this.state.get('entered') ? (room === 'hall' ? 'central' : room) : 'hall');
   }
 
@@ -562,10 +615,8 @@ export class Game {
     this.state.setRoom(room);
     this.bridge.emit('room_entered', { room });
     if (room === 'central') this.narrate('central', { once: true });
-    if (room === 'room-2006') {
-      this.narrate('room2006', { once: true });
-      this.setObjective(this.state.computer('pc-2006').powered ? 'investigate' : 'power');
-    }
+    if (room === 'room-2006') this.narrate('room2006', { once: true });
+    this.mission.onRoom(room); // also covers a reload inside the room (no state change event)
   }
 
   _fadeTo(v, dur) {
@@ -590,7 +641,6 @@ export class Game {
       this.interactions.update(this.camera);
       const room = this.world.roomAt(this.controller.pos.x, this.controller.pos.z);
       if (room !== this._room) { this._room = room; this._onRoomChange(room); this.world.updateVisibility(room); }
-      if (this.state.get('objective') === 'explore' && this.controller.pos.z < -10) this.setObjective('find-computer');
       this._saveT = (this._saveT || 0) + dt;
       if (this._saveT > 3) { this._saveT = 0; this.state.setPlayer(this.controller.getPose()); }
     } else if (this.mode === 'menu' || this.mode === 'cinematic') {

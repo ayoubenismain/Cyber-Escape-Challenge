@@ -73,13 +73,13 @@ export const DOCUMENTS = {
     prompt: { fr: 'Lire la note', en: 'Read the note' },
     paragraphs: {
       fr: [
-        '14 mars 2006 — Note de l’archiviste',
+        '14 mars 2006',
         '« Quelqu’un a modifié nos archives numériques. Avant de quitter cette salle, j’ai laissé quelques informations sur mon ordinateur.',
         'Si vous souhaitez retrouver la clé, commencez par examiner mes fichiers personnels.',
         'Ne vous fiez pas uniquement à ce que vous voyez. »',
       ],
       en: [
-        '14 March 2006 — The archivist’s note',
+        '14 March 2006',
         '“Someone tampered with our digital archives. Before leaving this room, I left some information on my computer.',
         'If you want to find the key, start by looking through my personal files.',
         'Don’t trust only what you see.”',

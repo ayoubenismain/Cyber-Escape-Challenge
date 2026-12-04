@@ -44,7 +44,7 @@ const fr = {
   'inspect.close': 'Reposer', 'inspect.zoomIn': 'Agrandir', 'inspect.zoomOut': 'Réduire',
   'inspect.placeholder': 'Exemple', 'inspect.placeholderHelp': 'Contenu provisoire : l’énigme définitive sera ajoutée plus tard.',
   'journal.title': 'Journal des indices', 'journal.empty': 'Aucun indice pour l’instant. Examinez les documents et l’ordinateur.',
-  'journal.pc:login': 'Session de l’archiviste ouverte', 'journal.pc:source-comment': 'Commentaire caché dans le code source du site',
+  'journal.pc:login': 'Session de l’archiviste ouverte',
   'journal.pc:logs': 'Journal d’accès du serveur consulté', 'journal.pc:hidden': 'Fichiers cachés affichés',
 
   'toast.journalAdded': 'Ajouté au journal des indices', 'toast.clue': 'Nouvel indice', 'toast.doorUnlocked': 'Une porte s’est déverrouillée',
@@ -82,6 +82,24 @@ const fr = {
   'os.rs.answer': 'Code de restauration', 'os.rs.submit': 'Restaurer', 'os.rs.checking': 'Vérification…', 'os.rs.ok': 'Mémoire restaurée ✔',
   'os.rs.wrong': 'Code refusé. Les archives restent corrompues.', 'os.rs.error': 'Vérification impossible (connexion).', 'os.rs.hint': 'Indice',
   'os.rs.placeholder': 'ÉNIGME DE DÉMONSTRATION — provisoire', 'os.rs.restored': 'Cette mémoire est restaurée.',
+
+  // ---- Room 01 mission
+  'act.useTerminal': 'Utiliser le terminal', 'act.pickKey': 'Ramasser la clé', 'act.examineLocker': 'Examiner le casier',
+  'act.openLocker': 'Ouvrir le casier', 'act.unlockDoor': 'Déverrouiller la porte',
+  'obj.terminal': 'Terminal de restauration', 'obj.locker': 'Casier sécurisé',
+  'rt.title': 'Terminal de restauration', 'rt.archive': 'Archive : 2006', 'rt.statusLabel': 'Statut :', 'rt.locked': 'Verrouillée', 'rt.unlocked': 'Déverrouillée',
+  'rt.code': 'Code de restauration :', 'rt.validate': 'Valider', 'rt.quit': 'Quitter', 'rt.checking': 'Vérification…',
+  'rt.wrong': 'Code incorrect', 'rt.accepted': 'Code accepté', 'rt.cabinetOpen': 'Casier déverrouillé', 'rt.error': 'Vérification impossible. Réessayez.',
+  'rt.plate': 'Musée des Souvenirs — Sécurité 2006',
+  'toast.cabinetUnlocked': 'Casier déverrouillé', 'toast.lockerLocked': 'Ce casier est verrouillé. Un code de restauration est nécessaire.',
+  'toast.lockerOpened': 'Le casier est ouvert.', 'toast.keyCollected': 'Clé de la salle suivante récupérée.',
+  'door.needsKey': 'Cette porte nécessite une clé.', '2d.unlocking': 'Vous insérez la clé dans le cadenas…',
+  'inv.title': 'Inventaire', 'inv.used': 'utilisée', 'inv.examine': 'examiner', 'inv.empty': 'Aucun objet pour l’instant.',
+  'journal.clues': 'Indices', 'journal.pc:report': 'Rapport interne de l’archiviste lu', 'journal.pc:archives-source': 'Code source de la page des archives consulté',
+  'hint.ask': 'Demander un indice à Mnémo', 'hint.none': 'Je n’ai rien à ajouter pour l’instant. Explorez encore un peu.',
+  'os.tools': 'Outils', 'os.dev.title': 'Outils de développement', 'os.dev.elements': 'Éléments', 'os.ctx.reload': 'Actualiser',
+  'os.ctx.inspect': 'Inspecter l’élément', 'os.viewSourceFull': 'Afficher le code source', 'os.sourceOf': 'Source de :',
+  'os.copyAll': 'Tout copier', 'os.copied': 'Copié.', 'os.copyFail': 'Copie impossible : sélectionnez le texte.',
 };
 
 const en = {
@@ -106,7 +124,7 @@ const en = {
   'settings.showFps': 'Show performance', 'settings.audio': 'Audio', 'settings.vol.master': 'Master volume', 'settings.vol.environment': 'Ambience', 'settings.vol.interaction': 'Interactions', 'settings.vol.narration': 'Narration',
   'inspect.close': 'Put down', 'inspect.zoomIn': 'Zoom in', 'inspect.zoomOut': 'Zoom out', 'inspect.placeholder': 'Example', 'inspect.placeholderHelp': 'Placeholder content: the final puzzle will be added later.',
   'journal.title': 'Clue journal', 'journal.empty': 'No clues yet. Examine documents and the computer.',
-  'journal.pc:login': 'Archivist session opened', 'journal.pc:source-comment': 'Hidden comment in the website source', 'journal.pc:logs': 'Server access log viewed', 'journal.pc:hidden': 'Hidden files shown',
+  'journal.pc:login': 'Archivist session opened', 'journal.pc:logs': 'Server access log viewed', 'journal.pc:hidden': 'Hidden files shown',
   'toast.journalAdded': 'Added to the clue journal', 'toast.clue': 'New clue', 'toast.doorUnlocked': 'A door has been unlocked', 'toast.memoryRestored': 'Memory restored',
   'toast.pcOn': 'The computer is starting…', 'toast.noReturn': 'Return to museum unavailable in standalone (mock) mode.', 'toast.qualityReload': 'Quality will apply on next load.',
   'complete.title': 'Memory restored', 'complete.lead': 'The first 2006 fragment is restored and room II has opened.',
@@ -129,6 +147,24 @@ const en = {
   'os.restore': 'Mnémo Restore', 'os.rs.sub': 'Memory restoration console', 'os.rs.none': 'No memory to restore here.', 'os.rs.answer': 'Restoration code', 'os.rs.submit': 'Restore',
   'os.rs.checking': 'Checking…', 'os.rs.ok': 'Memory restored ✔', 'os.rs.wrong': 'Code rejected. The archives remain corrupted.', 'os.rs.error': 'Cannot validate (connection).',
   'os.rs.hint': 'Hint', 'os.rs.placeholder': 'DEMONSTRATION PUZZLE — placeholder', 'os.rs.restored': 'This memory is restored.',
+
+  // ---- Room 01 mission
+  'act.useTerminal': 'Use the terminal', 'act.pickKey': 'Pick up the key', 'act.examineLocker': 'Examine the locker',
+  'act.openLocker': 'Open the locker', 'act.unlockDoor': 'Unlock the door',
+  'obj.terminal': 'Restoration terminal', 'obj.locker': 'Secure locker',
+  'rt.title': 'Restoration terminal', 'rt.archive': 'Archive: 2006', 'rt.statusLabel': 'Status:', 'rt.locked': 'Locked', 'rt.unlocked': 'Unlocked',
+  'rt.code': 'Restoration code:', 'rt.validate': 'Submit', 'rt.quit': 'Quit', 'rt.checking': 'Checking…',
+  'rt.wrong': 'Incorrect code', 'rt.accepted': 'Code accepted', 'rt.cabinetOpen': 'Locker unlocked', 'rt.error': 'Cannot validate. Try again.',
+  'rt.plate': 'Musée des Souvenirs — Security 2006',
+  'toast.cabinetUnlocked': 'Locker unlocked', 'toast.lockerLocked': 'This locker is locked. A restoration code is required.',
+  'toast.lockerOpened': 'The locker is open.', 'toast.keyCollected': 'Next room’s key collected.',
+  'door.needsKey': 'This door requires a key.', '2d.unlocking': 'You insert the key into the padlock…',
+  'inv.title': 'Inventory', 'inv.used': 'used', 'inv.examine': 'examine', 'inv.empty': 'No items yet.',
+  'journal.clues': 'Clues', 'journal.pc:report': 'Archivist’s internal report read', 'journal.pc:archives-source': 'Archives page source code viewed',
+  'hint.ask': 'Ask Mnémo for a hint', 'hint.none': 'Nothing to add for now. Explore a little more.',
+  'os.tools': 'Tools', 'os.dev.title': 'Developer tools', 'os.dev.elements': 'Elements', 'os.ctx.reload': 'Reload',
+  'os.ctx.inspect': 'Inspect element', 'os.viewSourceFull': 'View page source', 'os.sourceOf': 'Source of:',
+  'os.copyAll': 'Copy all', 'os.copied': 'Copied.', 'os.copyFail': 'Copy failed: select the text instead.',
 };
 
 export const strings = { fr, en };

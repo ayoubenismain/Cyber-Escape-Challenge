@@ -1,6 +1,7 @@
 import { el, icon, trapFocus } from './dom.js';
 import { t, tr } from '../i18n/index.js';
 import { DOCUMENTS } from '../data/documents.js';
+import { ITEMS } from '../data/items.js';
 import { textureLibrary, mulberry32 } from '../assets/textures.js';
 
 let paperURL = null;
@@ -91,6 +92,30 @@ export class Inspector {
     setTimeout(() => this.paper.focus(), 50);
   }
 
+  /** Inspect a collected inventory item (antique key). */
+  openItem(itemId, { used = false } = {}) {
+    const item = ITEMS[itemId];
+    if (!item) return;
+    this.docId = 'item';
+    this.title.textContent = tr(item.name);
+    this.paper.className = 'paper paper-item';
+    this.paper.style.backgroundImage = '';
+    const art = el('div', { class: 'item-art', 'aria-hidden': 'true' });
+    art.innerHTML = KEY_SVG; // authored constant
+    this.paper.replaceChildren(...[
+      art,
+      el('h3', {}, tr(item.name)),
+      el('p', {}, tr(item.description)),
+      used ? el('p', { class: 'item-status' }, t('inv.used')) : null,
+    ].filter(Boolean));
+    this.setZoom(1);
+    this._prev = document.activeElement;
+    this.el.hidden = false;
+    requestAnimationFrame(() => this.el.classList.add('in'));
+    this._release = trapFocus(this.el);
+    setTimeout(() => this.paper.focus(), 50);
+  }
+
   close() {
     if (this.el.hidden) return;
     this.el.classList.remove('in');
@@ -104,15 +129,33 @@ export class Inspector {
 
 function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
 
-/** Journal of discovered clues — re-read any document already found. */
-export function renderJournal(panel, state, onOpen) {
+const KEY_SVG = `<svg viewBox="0 0 320 120" width="100%" height="100%">
+  <defs><linearGradient id="kIron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a8f80"/><stop offset=".5" stop-color="#5d554b"/><stop offset="1" stop-color="#3a342d"/></linearGradient></defs>
+  <g fill="none" stroke="url(#kIron)" stroke-linecap="round">
+    <circle cx="62" cy="60" r="30" stroke-width="12"/><circle cx="62" cy="60" r="11" stroke-width="6"/>
+    <path d="M94 60H262" stroke-width="10"/><path d="M104 52v16M114 52v16" stroke-width="6"/>
+  </g>
+  <path d="M236 64h34v30h-12v-12h-8v12h-14z" fill="url(#kIron)"/>
+  <path d="M40 84 22 112" stroke="#8a7a5a" stroke-width="2"/>
+  <g transform="rotate(-12 30 108)"><rect x="4" y="96" width="62" height="28" fill="#c9b98e"/><text x="35" y="116" text-anchor="middle" font-family="Caveat, cursive" font-size="17" fill="#2a2a48">SALLE II</text></g>
+</svg>`;
+
+/** Journal of discovered clues + inventory — re-read any document, inspect items, ask Mnémo. */
+export function renderJournal(panel, state, onOpen, { onItem, onHint } = {}) {
   const ids = state.get('clues');
   const docs = Object.entries(DOCUMENTS).filter(([, d]) => d.clue && ids.includes(d.clue));
   const extra = ids.filter((c) => c.startsWith('pc:'));
   panel.titleEl.textContent = t('journal.title');
+  const inv = state.get('inventory') || [];
+  const used = !!state.mission('room-2006').keyUsed;
   panel.body.replaceChildren(
+    el('h3', { class: 'journal-sub' }, t('inv.title')),
+    inv.length ? el('ul', { class: 'journal-list inv-list' }, ...inv.filter((id) => ITEMS[id]).map((id) => el('li', {},
+      el('button', { class: 'journal-item', type: 'button', onclick: () => onItem?.(id, { used }) }, icon('key'), el('span', {}, tr(ITEMS[id].name)), used ? el('em', {}, t('inv.used')) : el('em', {}, t('inv.examine')))))) : el('p', { class: 'muted' }, t('inv.empty')),
+    el('h3', { class: 'journal-sub' }, t('journal.clues')),
     docs.length || extra.length ? el('ul', { class: 'journal-list' },
       ...docs.map(([id, d]) => el('li', {}, el('button', { class: 'journal-item', type: 'button', onclick: () => onOpen(id) }, icon('doc'), el('span', {}, tr(d.title)), d.placeholder ? el('em', {}, t('inspect.placeholder')) : null))),
       ...extra.map((c) => el('li', {}, el('div', { class: 'journal-item static' }, icon('computer'), el('span', {}, t('journal.' + c) || c))))) : el('p', { class: 'muted' }, t('journal.empty')),
+    onHint ? el('button', { class: 'menu-btn small journal-hint', type: 'button', onclick: onHint }, icon('hint'), el('span', {}, t('hint.ask'))) : null,
   );
 }
