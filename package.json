@@ -1,0 +1,23 @@
+{
+  "name": "cyber-escape-challenge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cyber Escape Challenge (AMAN Technologies) — immersive 3D museum module for Le Musée des Souvenirs du Futur",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "^5.1.0",
+    "@fontsource/cormorant-garamond": "^5.1.0",
+    "@fontsource/special-elite": "^5.1.0",
+    "@fontsource/spectral": "^5.1.0",
+    "@fontsource/vt323": "^5.1.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "6.0.3"
+  }
+}
