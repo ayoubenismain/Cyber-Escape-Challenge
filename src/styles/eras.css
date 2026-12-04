@@ -108,3 +108,22 @@
 }
 html.text-large .mc-sub { font-size: 1.45em; }
 @media (prefers-reduced-motion: reduce) { .mc-plate { transition: opacity .6s ease; transform: none !important; } .mc-flash { display: none; } }
+
+/* ---- Lost Memory Map: fog-of-war minimap + communicator */
+.mm-hud { position: absolute; top: 64px; right: 14px; z-index: 12; width: 212px; padding: 10px; border-radius: 12px;
+  background: rgba(12,14,26,.78); border: 1px solid rgba(127,143,214,.35); color: #d9def5; font: 12px/1.4 Inter, 'Segoe UI', system-ui, sans-serif;
+  backdrop-filter: blur(6px); pointer-events: auto; }
+.mm-hud[hidden] { display: none; }
+.mm-hud header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.mm-hud header b { font-weight: 600; letter-spacing: .02em; }
+.mm-pct { color: #8fd8e6; font-variant-numeric: tabular-nums; }
+.mm-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; }
+.mm-hud.big { width: min(420px, 60vw); }
+.mm-found { display: block; margin-top: 6px; color: #aab3dc; }
+.mm-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.mm-actions button { flex: 1; border: 1px solid rgba(127,143,214,.45); background: rgba(59,74,140,.35); color: #eef1ff; border-radius: 8px; padding: 5px 8px; font: inherit; cursor: pointer; }
+.mm-actions button:hover { background: rgba(59,74,140,.6); }
+.mm-actions kbd { font: 600 11px Inter, sans-serif; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.15); }
+.mm-comm { margin: 8px 0 0; color: #bfeaf2; min-height: 0; }
+.mm-comm:empty { display: none; }
+@media (max-width: 700px) { .mm-hud { width: 150px; top: 56px; right: 8px; padding: 7px; font-size: 11px; } }

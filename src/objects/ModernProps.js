@@ -230,8 +230,8 @@ function keyTag(text, bg, fg) {
   return new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, (x) => { x.fillStyle = bg; x.fillRect(0, 0, 128, 64); x.fillStyle = fg; x.font = '700 24px Inter, Arial, sans-serif'; x.textAlign = 'center'; x.fillText(text, 64, 40); }), roughness: 0.5, side: THREE.DoubleSide });
 }
 function pickProxy(group) {
-  const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-  proxy.position.set(-0.02, 0.02, 0.01); group.add(proxy); group.userData.proxy = proxy;
+  const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.22), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  proxy.position.set(-0.02, 0.08, 0.01); group.add(proxy); group.userData.proxy = proxy;
 }
 
 /** Nickel security key with a laminated tag. Lies along +X. */

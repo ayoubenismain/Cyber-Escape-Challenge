@@ -12,6 +12,7 @@ import * as THREE from 'three';
  *   action(ctx): void,                   // ctx = { mode: '3d' | '2d' }
  *   describe2D?(): { name, status? },    // used by the accessible 2D mode
  *   enabled?: boolean | () => boolean,
+ *   passThroughIdle?: boolean,           // ray passes through while prompt() is null
  * }
  * Ray occlusion uses the collision walls so objects behind walls are ignored.
  */
@@ -72,6 +73,8 @@ export class InteractionManager {
       if (!h.object.visible || !isVisibleDeep(h.object)) continue;
       const item = this.items.get(h.object.userData.interactable);
       if (!item || !this._isEnabled(item)) continue;
+      // e.g. an opened locker: no action left, so it must not hide the key inside it
+      if (item.passThroughIdle && !item.prompt?.()) continue;
       if (h.distance > item.range) return null;
       if (this._occluded(this.raycaster.ray.origin, this.raycaster.ray.direction, h.distance)) return null;
       return item;

@@ -106,6 +106,9 @@ export const NARRATION = {
   room2026: [
     { fr: '2026… Ce laboratoire est resté coupé du réseau. Sans connexion, mon double de 2026 ne peut pas vous parler.', en: '2026… This lab was cut off from the network. Without a connection, my 2026 counterpart can’t talk to you.' },
   ],
+  'pc26-offline': [
+    { fr: 'Le poste démarre… mais il est hors ligne. Sans réseau, Mnémo AI reste muet.', en: 'The station boots… but it is offline. Without a network, Mnémo AI stays silent.' },
+  ],
   'network-connected': [
     { fr: 'Connexion rétablie. Mnémo AI est de nouveau joignable depuis le poste.', en: 'Connection restored. Mnémo AI can be reached from the workstation again.' },
   ],

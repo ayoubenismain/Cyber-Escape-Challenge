@@ -98,7 +98,9 @@ export class LocalGuideProvider {
     const H = ctx.hints || {};
     const pick = (k) => (H[k] ? (fr ? H[k].fr : H[k].en) : null);
     if (ctx.stage === 'files') return pick('files');
-    const level = Math.min(4, ctx.hintLevel || 1);
+    if (ctx.stage === 'ai') return pick('ai');
+    if (ctx.stage === 'terminal') return pick('terminal');
+    const level = Math.min(4, ctx.onHint ? ctx.onHint() : (ctx.hintLevel || 1));
     return pick('decode' + level) || pick('decode1');
   }
 }

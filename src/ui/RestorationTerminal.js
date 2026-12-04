@@ -70,7 +70,7 @@ export class RestorationTerminalPanel extends Panel {
     let res;
     try { res = await this.submitFn(v); } catch { res = { ok: false }; }
     this.busy = false; this.okBtn.disabled = false;
-    if (!res.ok) { this.render(this.L('error'), 'err'); this.audio?.play('error'); return; }
+    if (!res.ok) { this.render(res.message || this.L('error'), 'err'); this.audio?.play('error'); return; }
     if (!res.correct) {
       this.render(this.L('wrong'), 'err');
       this.audio?.play('error');

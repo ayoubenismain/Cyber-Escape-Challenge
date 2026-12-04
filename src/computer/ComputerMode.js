@@ -3,7 +3,7 @@ import { el, icon } from '../ui/dom.js';
 import { t } from '../i18n/index.js';
 import { Ease } from '../core/Tween.js';
 
-const LOGICAL_W = 800, LOGICAL_H = 600;
+const LOGICAL_W0 = 800, LOGICAL_H0 = 600; // Horizon XP (4:3); an OS may override with `logicalSize`
 
 /**
  * Computer mode: the camera glides to the monitor, aligns with the glass, and
@@ -94,6 +94,7 @@ export class ComputerMode {
     this.el.classList.toggle('compact', compact);
     this.os.setCompact(compact && (window.innerWidth < 760 || window.innerWidth / window.innerHeight < 0.9));
     const s = this.os.root.style;
+    const LOGICAL_W = this.os.logicalSize?.w || LOGICAL_W0, LOGICAL_H = this.os.logicalSize?.h || LOGICAL_H0;
     if (compact) {
       // full-screen CRT frame with a fluid desktop
       Object.assign(this.screen.style, { left: '', top: '', width: '', height: '', transform: '' });

@@ -125,7 +125,7 @@ export class Room2006Mission {
       describe2D: () => ({ name: tr(ITEMS[KEY].name) }),
     });
     I.register({
-      id: 'cabinet:2006', room: ROOM, kind: 'cabinet', object: p.cabinet.group, range: 2.2,
+      id: 'cabinet:2006', room: ROOM, kind: 'cabinet', object: p.cabinet.group, range: 2.2, passThroughIdle: true,
       prompt: () => {
         if (this.busy) return null;
         if (!this.m.cabinetUnlocked) return { action: t('act.examineLocker'), name: '', locked: true };

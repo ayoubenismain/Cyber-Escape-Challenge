@@ -16,6 +16,7 @@ Object.assign(APPS, APPS_26);
 export class Horizon26OS extends VirtualOS {
   constructor(opts) {
     super(opts);
+    this.logicalSize = { w: 1024, h: 576 }; // 16:9 flat panel
     this.root.classList.add('h26');
     this.isOnline = opts.isOnline || (() => false);
     this.ai = opts.ai;
@@ -115,7 +116,7 @@ export class ScreenTexture26 {
     // soft abstract wallpaper
     x.fillStyle = 'rgba(143,216,230,0.08)'; x.beginPath(); x.arc(W * 0.75, H * 0.35, 150, 0, Math.PI * 2); x.fill();
     for (let i = 0; i < 8; i++) { x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.roundRect ? x.roundRect(16, 16 + i * 36, 24, 24, 6) : x.rect(16, 16 + i * 36, 24, 24); x.fill(); }
-    const sx = W / 800, sy = (H - 26) / 574;
+    const sx = W / 1024, sy = H / 576;
     for (const w of s.windows) {
       const r = w.max ? [0, 0, W, H - 26] : [w.x * sx, w.y * sy, w.w * sx, w.h * sy];
       x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(r[0] + 3, r[1] + 5, r[2], r[3]);

@@ -176,7 +176,8 @@ export function buildWing2026(world) {
   world.doors.build('room-2026', g);
   world.root.add(g);
   world.rooms['room-2026'] = g;
-  world.mission2026 = { ws, router: rt, plug, cable, layout, socket: sock, cabinet: cab, terminal: term, key, netNote, diagNote, portWorld };
+  const keypadStatus = (st) => keypad.setStatus(st === 'unlocked' ? 'unlocked' : 'locked', st === 'unlocked' ? 'Clé de cartographie détectée' : 'Clé physique requise');
+  world.mission2026 = { ws, router: rt, plug, cable, layout, socket: sock, cabinet: cab, terminal: term, key, netNote, diagNote, portWorld, nicWorld, keypadStatus };
   return g;
 }
 

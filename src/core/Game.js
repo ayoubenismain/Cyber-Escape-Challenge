@@ -28,6 +28,9 @@ import { ScreenTexture } from '../computer/ScreenTexture.js';
 import { ComputerMode } from '../computer/ComputerMode.js';
 import { COMPUTER_2006 } from '../data/computer2006.js';
 import { Room2006Mission } from '../challenges/Room2006Mission.js';
+import { Room2026Mission } from '../challenges/Room2026Mission.js';
+import { MapMission } from '../challenges/MapMission.js';
+import { buildWing2046 } from '../world/Wing2046.js';
 import { RestorationTerminalPanel } from '../ui/RestorationTerminal.js';
 import { NARRATION, OBJECTIVES } from '../data/story.js';
 import { DOCUMENTS } from '../data/documents.js';
@@ -133,7 +136,12 @@ export class Game {
 
     this._buildUI(hasSave);
     this.mission = new Room2006Mission(this);
-    this.missions = [this.mission];
+    this.mission26 = new Room2026Mission(this);
+    this.missions = [this.mission, this.mission26];
+    this.onBuild2026 = (world) => this.mission26.install(world);
+    this.mapMission = new MapMission(this);
+    this.onBuildMap = (world) => this.mapMission.install(world);
+    this.onBuild2046 = (world) => buildWing2046(world);
     this.doors.keyHandler = this._keyHandler();
     this.memories = new MemoryDirector(this);
     this.applyEra(this.state.get('era'));
@@ -316,6 +324,21 @@ export class Game {
       onStatus: (st) => this.world.mission2006?.terminal.setStatus(st),
     });
     this.terminalPanel.onClose = () => this.bus.emit('inspect:closed', { id: 'terminal' });
+    // Room 02 access terminal: needs the simulated network AND Mnémo AI's authorisation
+    this.terminalPanel26 = new RestorationTerminalPanel(this.ui, {
+      variant: '2026',
+      labels: Object.fromEntries(['title', 'archive', 'code', 'wrong', 'accepted', 'cabinetOpen', 'plate'].map((k) => [k, t('rt26.' + k)])),
+      submit: async (answer) => {
+        const m = this.state.mission('room-2026');
+        if (!m.cableConnected) return { ok: false, message: t('rt26.offline') };
+        if (!m.aiCommand) return { ok: false, message: t('rt26.noAuth') };
+        return this.challenges.submit('room2026-command', answer);
+      },
+      isUnlocked: () => !!this.state.mission('room-2026').commandValidated,
+      audio: this.audio,
+      onStatus: (st) => this.world.mission2026?.terminal.setStatus(st, st === 'error' ? 'Commande refusée' : undefined),
+    });
+    this.terminalPanel26.onClose = () => this.bus.emit('inspect:closed', { id: 'terminal' });
     this.touch = new TouchControls({ root: this.ui, bus: this.bus, controller: this.controller, onTap: (x, y) => this._tap(x, y) });
     this.mode2d = new Mode2D({ root: this.ui, bus: this.bus, state: this.state, interactions: this.interactions, doors: this.doors });
     this.debugEl = el('pre', { class: 'debug-log', hidden: !this.bridge.config.debug });
@@ -496,10 +519,12 @@ export class Game {
     const ent = this.doors.get('entrance'); if (ent) this.doors._setOpenImmediate(ent, true);
     const p = this.state.get('player');
     this.controller.setPose(p || ENTRY_POSE);
-    if (this.state.computer('pc-2006').powered) this.audio.startComputerHum();
+    if (Object.keys(this.pcs || {}).some((id) => this.state.computer(id).powered)) this.audio.startComputerHum();
     this._fadeTo(1, 0).then(() => this._fadeTo(0, 0.8));
     this._beginExplore();
-    this.memories.resumePending();
+    this.mapMission._setHUDVisible(this.state.get('room') === 'memory-map');
+    if (this.state.mapState().completed && !this.state.mapState().returned) this.mapMission.resume();
+    else this.memories.resumePending();
   }
 
   _beginExplore() {
@@ -585,9 +610,9 @@ export class Game {
   }
 
   /** Physical restoration terminal: lean towards the device, then show its close-up interface. */
-  async openTerminal(object, ctx = { mode: '3d' }) {
+  async openTerminal(object, ctx = { mode: '3d' }, panel = this.terminalPanel) {
     this.audio.play('termKey');
-    if (ctx.mode === '2d' || this.mode !== 'explore') { this._inspectFrom = ctx.mode === '2d' ? '2d' : this.mode; this.terminalPanel.open(); return; }
+    if (ctx.mode === '2d' || this.mode !== 'explore') { this._inspectFrom = ctx.mode === '2d' ? '2d' : this.mode; panel.open(); return; }
     this.mode = 'inspect';
     this._inspectFrom = 'explore';
     this.controller.enabled = false;
@@ -602,13 +627,15 @@ export class Game {
     const toQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(to, target, new THREE.Vector3(0, 1, 0)));
     this._inspectReturn = { from, fromQ };
     if (!this.settings.get('reducedMotion')) await this.tweener.add({ duration: 0.7, ease: Ease.inOutQuad, onUpdate: (k) => { this.camera.position.lerpVectors(from, to, k); this.camera.quaternion.slerpQuaternions(fromQ, toQ, k); } });
-    this.terminalPanel.open();
+    panel.open();
   }
 
   /** Optional, on-request contextual hint from Mnémo (never pushed automatically). */
   showHint() {
     const room = this.state.get('room');
-    const text = (room === 'room-2006' || this.state.get('inventory').length || this.state.mission('room-2006').visited) ? this.mission.hint() : null;
+    let text = null;
+    if (['room-2026', 'memory-map'].includes(room) || (this.state.mission('room-2006').doorUnlocked && this.state.mission('room-2026').visited && !this.state.mission('room-2026').doorUnlocked)) text = (room === 'memory-map' && this.mapMission?.hint()) || this.mission26.hint();
+    else if (room === 'room-2006' || this.state.get('inventory').length || this.state.mission('room-2006').visited) text = this.mission.hint();
     const line = text || t('hint.none');
     this.state.markMission('room-2006', 'hintsUsed', (this.state.mission('room-2006').hintsUsed || 0) + 1);
     this.hud.subtitle([{ speaker: 'Mnémo', text: line }], (l) => this.audio.play('mnemo', { length: l.text.length / 40 }));
@@ -691,7 +718,7 @@ export class Game {
   exit2D() {
     this.mode2d.close();
     // place the player in the room selected in 2D
-    const spots = { hall: { x: 0, z: 6, yaw: 0 }, central: { x: 0, z: -4, yaw: 0 }, 'room-2006': { x: -0.6, z: -20.6, yaw: 0.25 }, 'vestibule-left': { x: -2.3, z: -14.4, yaw: 0 }, 'vestibule-right': { x: 2.3, z: -14.4, yaw: 0 } };
+    const spots = { hall: { x: 0, z: 6, yaw: 0 }, central: { x: 0, z: -4, yaw: 0 }, 'room-2006': { x: -0.6, z: -20.6, yaw: 0.25 }, 'room-2026': { x: -8.4, z: -17.5, yaw: 0 }, 'memory-map': { x: -13.2, z: -18, yaw: Math.PI / 2 }, 'room-2046': { x: 8, z: -17.5, yaw: 0 } };
     this.controller.setPose(spots[this.mode2d.room] || spots.central);
     if (this.state.get('entered')) this._beginExplore();
     else { this.mode = 'menu'; this.menu.show(); this.camera.position.copy(MENU_CAM.pos); this.camera.lookAt(MENU_CAM.look); }
